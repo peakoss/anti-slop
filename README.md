@@ -559,7 +559,7 @@ Default: `10`
 
 ### detect-spam-usernames
 
-Detect usernames that match spam patterns. Usernames that are all digits, contain 2 or more consecutive digits, or contain an `ai` segment are flagged.
+Detect usernames that match spam patterns. Usernames that are all digits, contain 3 or more consecutive digits, or contain an `ai` segment are flagged.
 
 Default: `true`
 
