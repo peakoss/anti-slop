@@ -722,7 +722,7 @@ Default: `""` (no milestones exempt)
 
 Comma-separated list of labels to add to the PR when all checks pass or the number of failures is below [`max-failures`](#max-failures).
 
-Useful for quickly scanning open PRs that have been checked and verified by the action.
+Useful for quickly scanning open PRs that have been checked and verified by the action. A run that passes also removes the labels of [`failure-add-pr-labels`](#failure-add-pr-labels), so a PR fixed by a later push loses them.
 
 Default: `""` (no labels added)
 
@@ -746,7 +746,7 @@ Required permission: `pull-requests: write`
 
 ### failure-add-pr-labels
 
-Comma-separated list of labels to add to the PR when the maximum number of failures is reached.
+Comma-separated list of labels to add to the PR when the maximum number of failures is reached. A run that fails also removes the labels of [`success-add-pr-labels`](#success-add-pr-labels).
 
 Default: `""` (no labels added)
 
