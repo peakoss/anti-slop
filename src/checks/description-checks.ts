@@ -12,6 +12,8 @@ const ISSUE_REF_PATTERNS = [
 	/(?:^|[\s(])#(\d+)/gm, // matches #123
 ];
 
+const URL_PATTERN = /\bhttps?:\/\/\S+/g;
+
 const INLINE_CODE_PATTERNS = [
 	/(?:[\w@.-]+\/)+[\w.-]+\.\w{1,10}/g, // matches file paths: foo/bar/baz.ts, @scope/pkg/util.ts
 	/\w+(?:->|::)\w+\(\)/g, // matches method calls: $foo->bar(), Foo::bar()
@@ -131,9 +133,10 @@ function extractIssueNumbers(text: string): number[] {
 }
 
 function countCodeReferences(text: string): number {
+	const withoutUrls = text.replace(URL_PATTERN, "");
 	let count = 0;
 	for (const pattern of INLINE_CODE_PATTERNS) {
-		count += text.match(pattern)?.length ?? 0;
+		count += withoutUrls.match(pattern)?.length ?? 0;
 	}
 	return count;
 }
