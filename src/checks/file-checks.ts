@@ -104,29 +104,19 @@ export async function runFileChecks(
 	if (settings.requireFinalNewline) {
 		const missing: string[] = [];
 
-		await Promise.all(
-			files
-				.filter((file) => file.status !== "removed")
-				.slice(0, 30)
-				.map(async (file) => {
-					try {
-						const { data } = await client.rest.repos.getContent({
-							owner: context.owner,
-							repo: context.repo,
-							path: file.name,
-							ref: context.headSha, // Use headSha instead of headBranch because if the PR is from a fork, the head branch name only exists in the fork repo and causes a 404 error when trying to get file content against the base repo.
-						});
-						if ("content" in data && typeof data.content === "string") {
-							const content = Buffer.from(data.content, "base64").toString("utf-8");
-							if (content.length > 0 && !content.endsWith("\n")) {
-								missing.push(file.name);
-							}
-						}
-					} catch {
-						core.warning(`Error checking final newline for file ${file.name}`);
-					}
-				}),
-		);
+		for (const file of files) {
+			// file.patch is undefined for binary files or large diffs
+			if (file.status === "removed" || !file.patch) continue;
+
+			// The marker follows the last line of the old file when that line was removed, else the last line of the new file
+			const lines = file.patch.split("\n");
+			const hasNoFinalNewline = lines.some(
+				(line, index) =>
+					line === "\\ No newline at end of file" &&
+					lines[index - 1]?.startsWith("-") === false,
+			);
+			if (hasNoFinalNewline) missing.push(file.name);
+		}
 
 		const passed = missing.length === 0;
 		recordCheck(results, {
@@ -142,13 +132,8 @@ export async function runFileChecks(
 		let totalComments = 0;
 
 		for (const file of files) {
-			if (file.status === "removed") continue;
-			if (!file.patch) {
-				core.debug(
-					`No patch data for ${file.name} (binary file or file diff is too large)`,
-				);
-				continue;
-			}
+			// file.patch is undefined for binary files or large diffs
+			if (file.status === "removed" || !file.patch) continue;
 
 			const ext = file.name.includes(".")
 				? (file.name.split(".").pop() ?? "").toLowerCase()
