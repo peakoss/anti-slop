@@ -11,19 +11,11 @@ export async function runUserChecks(
 	settings: Settings,
 	context: Context,
 	client: Octokit,
-): Promise<{ results: CheckResult[]; isPrivateProfile: boolean }> {
+): Promise<CheckResult[]> {
 	const results: CheckResult[] = [];
 
 	const user = context.userLogin;
-
-	// Profile is also needed when merge checks are enabled as merge checks cannot be computed for private profiles.
-	const needsProfile =
-		settings.requirePublicProfile ||
-		settings.minProfileCompleteness > 0 ||
-		settings.minAccountAge > 0 ||
-		settings.minRepoMergedPrs > 0 ||
-		settings.minRepoMergeRatio > 0 ||
-		settings.minGlobalMergeRatio > 0;
+	const needsProfile = settings.minProfileCompleteness > 0 || settings.minAccountAge > 0;
 
 	const [profile, dailyForkCount] = await Promise.all([
 		needsProfile ? getUserProfile(client, user) : Promise.resolve(null),
@@ -68,17 +60,9 @@ export async function runUserChecks(
 		});
 	}
 
-	if (settings.requirePublicProfile && profile) {
-		const passed = profile.user_view_type === "public";
-		recordCheck(results, {
-			name: "require-public-profile",
-			passed,
-			message: passed ? "User profile is public" : `User profile is not public")`,
-		});
-	}
-
 	if (settings.minProfileCompleteness > 0 && profile) {
 		const fields: { label: string; present: boolean }[] = [
+			{ label: "public profile", present: profile.user_view_type === "public" },
 			{ label: "name", present: !!profile.name },
 			{ label: "company", present: !!profile.company },
 			{ label: "blog", present: !!profile.blog },
@@ -99,12 +83,12 @@ export async function runUserChecks(
 			name: "min-profile-completeness",
 			passed,
 			message: passed
-				? `Profile completeness is ${String(completedCount)}/10, meets minimum of ${String(settings.minProfileCompleteness)}`
-				: `Profile completeness is ${String(completedCount)}/10, below minimum of ${String(settings.minProfileCompleteness)} (missing: ${missing.join(", ")})`,
+				? `Profile completeness is ${String(completedCount)}/11, meets minimum of ${String(settings.minProfileCompleteness)}`
+				: `Profile completeness is ${String(completedCount)}/11, below minimum of ${String(settings.minProfileCompleteness)} (missing: ${missing.join(", ")})`,
 		});
 	}
 
-	return { results, isPrivateProfile: profile?.user_view_type !== "public" };
+	return results;
 }
 
 async function getUserProfile(client: Octokit, username: string): Promise<UserProfile> {

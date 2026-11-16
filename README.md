@@ -1,6 +1,6 @@
 # Anti Slop
 
-A GitHub Action that detects and automatically closes low-quality and AI slop PRs. It ships with **34 check rules** covering PR branches, size, title, description, template, commit messages, file changes, user signals and contributor history.
+A GitHub Action that detects and automatically closes low-quality and AI slop PRs. It ships with **33 check rules** covering PR branches, size, title, description, template, commit messages, file changes, user signals and contributor history.
 
 Everything is configurable through **57 options** including checks, exemptions and failure actions, that you do not have to touch if you don't want to, as we've set sensible defaults.
 
@@ -147,7 +147,6 @@ jobs:
           detect-spam-usernames: true
           min-account-age: 30
           max-daily-forks: 6
-          require-public-profile: true
           min-profile-completeness: 4
 
           # Merge Checks
@@ -229,7 +228,6 @@ The only required input is `github-token` and it is automatically set to the wor
 | [`detect-spam-usernames`](#detect-spam-usernames)                             | Detect usernames that match common spam patterns.                                                                                                                                                   | `true`                                                                                       |
 | [`min-account-age`](#min-account-age)                                         | Minimum GitHub account age in days. 0 disables this check.                                                                                                                                          | `30`                                                                                         |
 | [`max-daily-forks`](#max-daily-forks)                                         | Maximum number of repositories forked by the user in any 24-hour window. 0 disables this check.                                                                                                     | `6`                                                                                          |
-| [`require-public-profile`](#require-public-profile)                           | Require the PR author to have a public GitHub profile.                                                                                                                                              | `true`                                                                                       |
 | [`min-profile-completeness`](#min-profile-completeness)                       | Minimum number of profile signals (name, email, bio, etc.) the user must have to pass. 0 disables this check.                                                                                       | `4`                                                                                          |
 | [`min-repo-merged-prs`](#min-repo-merged-prs)                                 | Minimum number of merged PRs in this repository from the author. 0 disables this check.                                                                                                             | `0`                                                                                          |
 | [`min-repo-merge-ratio`](#min-repo-merge-ratio)                               | Minimum merge/close PR ratio percentage in this repository. 0 disables this check.                                                                                                                  | `0`                                                                                          |
@@ -589,21 +587,15 @@ Valid range: `0` to `50`
 
 Default: `6`
 
-### require-public-profile
-
-Require the PR author to have a public GitHub profile. If the author's profile is not public, the `require-public-profile` check fails.
-
-Default: `true`
-
 ### min-profile-completeness
 
-Minimum number of profile signals (out of 10) the user must have to pass. The check evaluates the following 10 signals: name, company, blog, location, email, hireable, bio, twitter, followers and following. If the user has fewer signals present than the configured minimum, the `min-profile-completeness` check fails.
+Minimum number of profile signals (out of 11) the user must have to pass. The check evaluates the following 11 signals: public profile, name, company, blog, location, email, hireable, bio, twitter, followers and following. If the user has fewer signals present than the configured minimum, the `min-profile-completeness` check fails.
 
 Set to `0` to disable this check entirely.
 
 Spam and AI-driven accounts tend to have minimal or empty profiles. Requiring a baseline level of profile completeness is an effective heuristic for filtering out throwaway accounts.
 
-Valid range: `0` to `10`
+Valid range: `0` to `11`
 
 Default: `4`
 

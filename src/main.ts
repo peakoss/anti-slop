@@ -76,14 +76,11 @@ export async function run(): Promise<void> {
 			core.endGroup();
 
 			core.startGroup("User checks");
-			const userChecks = await runUserChecks(settings, context, client);
-			results.push(...userChecks.results);
+			results.push(...(await runUserChecks(settings, context, client)));
 			core.endGroup();
 
 			core.startGroup("Merge checks");
-			results.push(
-				...(await runMergeChecks(settings, context, client, userChecks.isPrivateProfile)),
-			);
+			results.push(...(await runMergeChecks(settings, context, client)));
 			core.endGroup();
 		} else {
 			core.warning("No valid GitHub token — checks requiring the GitHub API were skipped");
