@@ -2,6 +2,7 @@ paranoid: true
 ignoreScripts: true
 useDefaultTrustedDependencies: false
 
+minimumReleaseAge: 4320 # 3 days
 advisoryCheckEveryInstall: true
 trustPolicyExclude:
   - "@octokit/plugin-paginate-rest@9.2.2"

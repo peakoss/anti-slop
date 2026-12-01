@@ -4,6 +4,7 @@ min_version = "2026.12.0"
 
 [settings]
 locked = true
+minimum_release_age = "3d"
 activate_aggressive = true
 use_versions_host = false
 
