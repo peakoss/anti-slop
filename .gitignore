@@ -9,3 +9,8 @@ node_modules
 
 .DS_Store
 Thumbs.db
+
+mise.local.toml
+mise.local.lock
+mise.*.local.toml
+mise.*.local.lock

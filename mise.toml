@@ -1,0 +1,17 @@
+#:schema https://mise.jdx.dev/schema/mise.json
+
+min_version = "2026.12.0"
+
+[settings]
+locked = true
+activate_aggressive = true
+use_versions_host = false
+
+[tools]
+# https://github.com/aubepkg/aube/releases/tag/v2.11.1
+aube = "2.11.1"
+# https://github.com/nodejs/node/releases/tag/v24.23.0
+node = "24.23.0"
+
+[hooks]
+postinstall = "aube install --frozen-lockfile"
