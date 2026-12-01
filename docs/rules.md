@@ -4,7 +4,7 @@ Every input of Anti Slop, what it does and its default.
 
 ## github-token
 
-GitHub token used to authenticate API requests. This is automatically provided by the workflow run via `${{ github.token }}` and inherits the permissions defined in the workflow's [`permissions`](../README.md#recommended-permissions) block.
+GitHub token used to authenticate API requests. This is automatically provided by the workflow run via `${{ github.token }}` and inherits the permissions defined in the job's [`permissions`](../README.md#quick-start) block.
 
 Default: `${{ github.token }}`
 

@@ -7,6 +7,9 @@ Everything is configurable through **56 options**, the checks, exemptions and fa
 > [!IMPORTANT]
 > Anti Slop is currently **v0** and subject to breaking changes prior to v1.0.0. Pin to a specific version or commit SHA if you need stability.
 
+> [!CAUTION]
+> From December 2, 2026 GitHub [blocks `pull_request_target`](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/?utm_source=peakoss/anti-slop) in public repositories, so Anti Slop stops checking PRs until you explicitly allow the event. Allow it with an Actions policy, see [step 2 of the Quick Start](#quick-start).
+
 ## Why Anti Slop?
 
 Open-source maintainers are drowning in low-quality and AI-generated slop PRs. These PRs undermine real contributions and waste reviewers time. Anti Slop stops these PRs before they reach your review queue.
@@ -24,45 +27,41 @@ Open-source maintainers are drowning in low-quality and AI-generated slop PRs. T
 
 ## Quick Start
 
-Add this workflow file `.github/workflows/pr-quality.yaml`:
+1. Add the workflow `.github/workflows/pr-quality.yaml`:
 
-```yaml
-name: PR Quality
+   ```yaml
+   name: PR Quality
 
-permissions:
-  contents: read
-  issues: read
-  pull-requests: write
+   on:
+     # The action reads the PR through the API and never checks out or runs its code
+     pull_request_target:
+       types: [opened, reopened]
 
-on:
-  pull_request_target:
-    types: [opened, reopened]
+   permissions: {}
 
-jobs:
-  anti-slop:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: peakoss/anti-slop@v0.4.0
-        with:
-          max-failures: 4
-```
+   concurrency:
+     group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+     cancel-in-progress: true
 
-## Recommended Permissions
+   jobs:
+     anti-slop:
+       name: Anti Slop
+       permissions:
+         contents: read # read the PR template and the commits of the PR
+         issues: read # read the reactions on the PR
+         pull-requests: write # label, comment on, close and lock the PR
+       runs-on: ubuntu-26.04
+       timeout-minutes: 5
+       steps:
+         - uses: peakoss/anti-slop@v0.4.0
+   ```
 
-For the execution of this action it must be able to read the contents of pull requests and issues to run checks.
+2. Allow `pull_request_target` for the workflow under **Settings** → **Actions** → **Policies** of the repository or the organization:
+   1. Create a policy named `Anti Slop` with the enforcement status **Active**
+   2. Target only this action's workflow with the target pattern `.github/workflows/pr-quality.yaml` (make sure to match the name and extension of your file, `.yml` or `.yaml`)
+   3. Enable **Restrict events** and check `pull_request_target` in the list
 
-In addition based on additionally configured options (eg. comment, add label, remove label, etc.) the action could require more permissions.
-
-We recommend the following permissions by default:
-
-```yaml
-permissions:
-  contents: read
-  issues: read
-  pull-requests: write
-```
-
-You can find more information about how to use permissions with GitHub Actions in the [GitHub Actions documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions).
+See [why `pull_request_target` is safe](#why-pull_request_target-is-safe) for this workflow.
 
 ## Full Example
 
@@ -259,6 +258,24 @@ Each input links to its details in [docs/rules.md](docs/rules.md). The only requ
 | `failed-checks` | Number of checks that failed.                    |
 | `passed-checks` | Number of checks that passed.                    |
 | `result`        | Overall result: `passed`, `failed` or `skipped`. |
+
+## Why `pull_request_target` is safe
+
+`pull_request_target` runs the workflow with the token of the base repository, which is safe for this workflow:
+
+- GitHub runs the workflow and its inputs from the default branch, and a PR cannot change them
+- The action never checks out, builds or runs the code of a PR, it reads the PR through the API
+- The PR reaches the action only as text, which it compares with your rules and never passes to a shell or an expression, so a PR cannot inject code
+- The token gets only the job permissions, it can read the repository and edit PRs, such as label, comment on, close and lock them, but it cannot push code or merge, as that would need `contents: write`, which you should not grant to this workflow
+
+### Using `pull_request` instead
+
+The workflow can also run on `pull_request`, but this is not recommended:
+
+- GitHub holds the run of a first-time contributor, or of every outside contributor if the repository requires it, until a maintainer approves it
+- A PR from a fork gets a read-only token, so Anti Slop only reports the checks in the job summary and cannot label, comment on or close the PR
+  - Set `close-pr: false`, otherwise the run warns that it could not close the PR
+- GitHub runs the workflow of the PR itself, so a PR can change its `pr-quality.yaml` to skip the checks
 
 ## Debugging
 
