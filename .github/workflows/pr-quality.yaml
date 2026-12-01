@@ -25,4 +25,4 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Check the PR
-        uses: peakoss/anti-slop@v0.3.0
+        uses: peakoss/anti-slop@v0.4.0
