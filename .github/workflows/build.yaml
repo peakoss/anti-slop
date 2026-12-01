@@ -1,0 +1,49 @@
+name: Build
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions: {}
+
+cache-mode: none
+
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  # https://github.com/jdx/mise/releases/tag/v2026.12.0
+  MISE_VERSION: 2026.12.0
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build action
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04 # https://github.com/actions/runner-images
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the tools and dependencies the lockfiles pin
+        uses: jdx/mise-action@v5.4.0
+        with:
+          version: ${{ env.MISE_VERSION }}
+          cache: false
+
+      - name: Build the action
+        run: mise run build
+
+  tests:
+    name: Tests
+    permissions:
+      contents: read
+    uses: $/.github/workflows/tests.yaml
