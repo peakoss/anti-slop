@@ -6,6 +6,49 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [v0.4.0] - 2026-12-01
+
+### Breaking Changes
+
+- Limited `exempt-author-association` to public repositories
+  - In a private repository the default exempted every PR, as every author there is an owner, member or collaborator
+  - Exempt people in a private repository with `exempt-users`
+- Removed the `require-public-profile` input, the visibility of a profile does not tell whether GitHub can search the PRs of its user
+  - `min-profile-completeness` counts a public profile as a signal again, 11 in total
+
+### Security
+
+- Built `dist/` of every release in the release workflow from the locked tools and dependencies, instead of on the machine of a maintainer
+  - The release workflow builds `dist/` with the Node.js, aube and dependencies that `mise.lock` and `aube-lock.yaml` lock, and lints the commit before it publishes
+
+### Changed
+
+- `@actions/core` from 3.0.0 to 3.0.1
+- `@actions/github` from 9.0.0 to 9.1.1
+- tsdown, which builds `dist/`, from 0.21.7 to 0.23.7
+
+### Fixed
+
+- Commit checks failing a PR after "Update branch" adds a merge commit to it
+- `detect-spam-usernames` flagging usernames with 2 digits in a row
+  - 2 digits in a row is too strict, so the check flags 3 or more in a row now
+- Labels of an earlier run staying on a PR after a push changes its result
+  - A passing run removes the labels of `failure-add-pr-labels`, a failing run the labels of `success-add-pr-labels`
+- `max-code-references` counting URLs as code references
+- Merge checks failing the run for a PR author the search API cannot search
+- PRs closing again after a maintainer reopens them
+  - A PR that someone other than its author reopens skips all checks and gets the exempt label
+- `require-final-newline` checking only the first 30 changed files
+  - The check reads the patch of every added and changed file instead of fetching up to 30 files through the API
+  - A binary file and a file whose diff is too large for a patch are not checked
+
+### Maintenance
+
+- Replaced the release process, `RELEASE.md` describes it
+  - `release.json` keeps the versions of the action, `scripts/release.sh` sets them and the version in `package.json`
+  - `v0` and every other major tag move to the newest stable release of their major, a prerelease moves none
+  - Prereleases come from `next` and the release branches, such as `v1.0.0-alpha.1`
+
 ## [v0.3.0] - 2026-04-15
 
 ### Added
