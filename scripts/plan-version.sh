@@ -49,7 +49,7 @@ fetch_origin() {
 		die "could not fetch origin"
 	}
 	current="$(git branch --show-current)"
-	if [ -n "$current" ] && behind="$(git rev-list --count "HEAD..origin/$current" 2> /dev/null)"; then
+	if [ "$OPTION" != --tags ] && [ -n "$current" ] && behind="$(git rev-list --count "HEAD..origin/$current" 2> /dev/null)"; then
 		[ "$behind" = 0 ] || die "$current is $behind commit(s) behind origin/$current, pull first"
 	fi
 	tags="$(release_tags | sort -V)"
