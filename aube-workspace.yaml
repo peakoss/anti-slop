@@ -1,6 +1,7 @@
 paranoid: true
 ignoreScripts: true
 useDefaultTrustedDependencies: false
+aubeNoAutoInstall: true
 
 minimumReleaseAge: 4320 # 3 days
 advisoryCheckEveryInstall: true

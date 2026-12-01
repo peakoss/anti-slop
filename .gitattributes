@@ -9,5 +9,6 @@ dist/** -diff linguist-generated=true
 /.github export-ignore
 *.md export-ignore
 LICENSE export-ignore
-.gitignore export-ignore
+.editorconfig export-ignore
 .gitattributes export-ignore
+.gitignore export-ignore

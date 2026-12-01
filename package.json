@@ -57,15 +57,5 @@
 		"tsx": "^4.23.15",
 		"typescript": "^6.0.3",
 		"typescript-eslint": "^8.74.0"
-	},
-	"scripts": {
-		"build": "tsdown",
-		"format": "prettier --cache --write .",
-		"lint": "eslint --cache --cache-location node_modules/.cache/eslint --fix .",
-		"check": "tsc --noEmit",
-		"test:format": "prettier --cache --check .",
-		"test:lint": "eslint --cache --cache-location node_modules/.cache/eslint --max-warnings 0 .",
-		"test": "local-action . src/main.ts .env",
-		"test:all": "aube run check && aube run test:lint && aube run test:format"
 	}
 }
