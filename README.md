@@ -65,7 +65,7 @@ See [why `pull_request_target` is safe](#why-pull_request_target-is-safe) for th
 
 ## Full Example
 
-Below is a full example workflow file with every option and its default value so you can much faster configure the action to your needs.
+The workflow of the Quick Start with every input set to its default:
 
 <details>
 <summary>Full Example Workflow</summary>
@@ -73,21 +73,32 @@ Below is a full example workflow file with every option and its default value so
 ```yaml
 name: PR Quality
 
-permissions:
-  contents: read
-  issues: read
-  pull-requests: write
-
 on:
+  # The action reads the PR through the API and never checks out or runs its code
   pull_request_target:
     types: [opened, reopened]
 
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
-  pr-quality:
-    runs-on: ubuntu-latest
+  anti-slop:
+    name: Anti Slop
+    permissions:
+      contents: read # read the PR template and the commits of the PR
+      issues: read # read the reactions on the PR
+      pull-requests: write # label, comment on, close and lock the PR
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
     steps:
       - uses: peakoss/anti-slop@v0.4.0
         with:
+          # Repo Auth Token
+          github-token: ${{ github.token }}
+
           # General Settings
           max-failures: 4
 
