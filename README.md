@@ -39,6 +39,8 @@ Open-source maintainers are drowning in low-quality and AI-generated slop PRs. T
 
    permissions: {}
 
+   cache-mode: none
+
    concurrency:
      group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
      cancel-in-progress: true
@@ -79,6 +81,8 @@ on:
     types: [opened, reopened]
 
 permissions: {}
+
+cache-mode: none
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
