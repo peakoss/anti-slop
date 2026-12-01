@@ -3,6 +3,7 @@ import { defineConfig } from "tsdown";
 
 const config: UserConfig = defineConfig({
 	entry: ["./src/index.ts"],
+	dts: false,
 	deps: {
 		alwaysBundle: [/.*/],
 		onlyBundle: false,
