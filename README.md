@@ -2,7 +2,7 @@
 
 A GitHub Action that detects and automatically closes low-quality and AI slop PRs. It ships with **33 check rules** covering PR branches, size, title, description, template, commit messages, file changes, user signals and contributor history.
 
-Everything is configurable through **57 options**, the checks, exemptions and failure actions, with sensible defaults you do not have to touch.
+Everything is configurable through **56 options**, the checks, exemptions and failure actions, with sensible defaults you do not have to touch.
 
 > [!IMPORTANT]
 > Anti Slop is currently **v0** and subject to breaking changes prior to v1.0.0. Pin to a specific version or commit SHA if you need stability.
@@ -14,7 +14,7 @@ Open-source maintainers are drowning in low-quality and AI-generated slop PRs. T
 - **Fast:** The entire action runs in under 15 seconds which means slop PRs are caught and closed before you even notice them.
 - **Keep open source open:** The beauty of open source is that anyone can contribute. Anti Slop blocks low-quality and AI-generated PRs without forcing you to restrict contributions to Members only - new contributors are not penalized just for being new.
 - **Language agnostic:** All checks are fully language agnostic and work with any programming language out of the box.
-- **Battle-tested rules:** All 31 checks are derived from patterns identified across 130+ manually reviewed AI slop PRs submitted to different large open-source projects.
+- **Battle-tested rules:** All 33 checks are derived from patterns identified across 130+ manually reviewed AI slop PRs submitted to different large open-source projects.
 - **Thoughtful defaults:** Defaults are created and adjusted based on hands-on experience maintaining [Coolify](https://github.com/coollabsio/coolify) (50K+ stars, 120+ slop PRs per month).
 - **Anti-slop, not anti-AI:** Genuinely good AI-assisted contributions are not penalized.
 - **Configurable sensitivity:** The [`max-failures`](docs/rules.md#max-failures) threshold controls how many checks must fail before any actions are taken. The higher the number, the less likely a legitimate contributor is flagged.
