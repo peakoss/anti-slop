@@ -420,7 +420,7 @@ Default: `OWNER,MEMBER,COLLABORATOR`
 
 ## exempt-label
 
-Name of a label that exempts PRs and Issues from all checks when it is present. If a PR has this label, all checks are skipped. This provides an escape hatch for maintainers to manually override the checks for specific PRs or PRs that just got reopened.
+Name of a label that exempts PRs and Issues from all checks when it is present. If a PR has this label, all checks are skipped. This provides an escape hatch for maintainers to manually override the checks for specific PRs. Anti Slop adds it itself when a maintainer reopens a PR.
 
 Default: `exempt`
 
@@ -503,6 +503,8 @@ Required permission: `pull-requests: write`
 ## close-pr
 
 When set to `true`, the PR is closed when the maximum number of failures is reached. Set this to `false` if you just want to comment or add a label to the PR on failure.
+
+When someone other than its author reopens a PR, which only a maintainer can, Anti Slop adds the [exempt label](#exempt-label) and skips all checks, so the PR stays open.
 
 Default: `true`
 

@@ -34,6 +34,11 @@ export function checkExemptions(settings: Settings, context: Context): boolean {
 		return true;
 	}
 
+	if (context.reopenedByMaintainer) {
+		core.info("PR reopened by a maintainer — skipping all checks");
+		return true;
+	}
+
 	const exemptLabel =
 		settings.exemptPrLabel !== "" ? settings.exemptPrLabel : settings.exemptLabel;
 	if (exemptLabel !== "" && context.labels.includes(exemptLabel)) {

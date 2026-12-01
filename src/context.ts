@@ -30,6 +30,8 @@ export function buildContext(): Context {
 
 		userLogin: pr.user.login,
 		authorAssociation: pr.author_association,
+		reopenedByMaintainer:
+			payload.action === "reopened" && payload.sender.login !== pr.user.login,
 
 		labels: pr.labels.map((label) => label.name),
 		milestone: pr.milestone?.title ?? null,

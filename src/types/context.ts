@@ -19,6 +19,7 @@ export interface Context {
 
 	userLogin: string;
 	authorAssociation: AuthorAssociation;
+	reopenedByMaintainer: boolean;
 
 	labels: string[];
 	milestone: string | null;

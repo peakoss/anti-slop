@@ -1,6 +1,6 @@
 import type { CheckResult } from "./types";
 import * as core from "@actions/core";
-import { handleFailure, handleSuccess } from "./actions.ts";
+import { addExemptLabel, handleFailure, handleSuccess } from "./actions.ts";
 import { createClient } from "./api.ts";
 import { runBranchChecks } from "./checks/branch-checks.ts";
 import { runCommitChecks } from "./checks/commit-checks.ts";
@@ -31,6 +31,9 @@ export async function run(): Promise<void> {
 		const exempt = checkExemptions(settings, context);
 
 		if (exempt) {
+			if (!isLocal && client && context.reopenedByMaintainer) {
+				await addExemptLabel(settings, context, client);
+			}
 			setOutputs([], settings);
 			await writeJobSummary([], settings);
 			return;

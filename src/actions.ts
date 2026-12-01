@@ -19,6 +19,28 @@ async function removeLabels(client: Octokit, context: Context, labels: string[])
 	if (labels.length > 0) core.info(`Removed label(s): ${labels.join(", ")} from the PR.`);
 }
 
+export async function addExemptLabel(
+	settings: Settings,
+	context: Context,
+	client: Octokit,
+): Promise<void> {
+	const exemptLabel =
+		settings.exemptPrLabel !== "" ? settings.exemptPrLabel : settings.exemptLabel;
+	if (exemptLabel === "") return;
+	try {
+		await client.rest.issues.addLabels({
+			owner: context.owner,
+			repo: context.repo,
+			issue_number: context.number,
+			labels: [exemptLabel],
+		});
+		core.info(`Added label(s): ${exemptLabel} to the PR.`);
+	} catch (error) {
+		const msg = error instanceof Error ? error.message : "Unknown error";
+		core.warning(`Failed to add the exempt label: ${msg}`);
+	}
+}
+
 export async function handleSuccess(
 	settings: Settings,
 	context: Context,
