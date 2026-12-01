@@ -1,0 +1,14 @@
+paranoid: true
+ignoreScripts: true
+useDefaultTrustedDependencies: false
+
+advisoryCheckEveryInstall: true
+trustPolicyExclude:
+  - "@octokit/plugin-paginate-rest@9.2.2"
+
+autoInstallPeers: false
+strictPeerDependencies: true
+engineStrict: true
+
+enableGlobalVirtualStore: false
+updateNotifier: false
