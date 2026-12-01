@@ -25,6 +25,7 @@ export function checkExemptions(settings: Settings, context: Context): boolean {
 	}
 
 	if (
+		!context.isPrivate &&
 		settings.exemptAuthorAssociation.length > 0 &&
 		settings.exemptAuthorAssociation.some((assoc) => assoc === context.authorAssociation)
 	) {

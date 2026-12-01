@@ -414,6 +414,8 @@ Comma-separated list of GitHub author associations to exempt from all checks. PR
 
 The default exempts `OWNER`, `MEMBER` and `COLLABORATOR` author associations which are people who are already trusted and have access to the repository (can also be read only). As you already trust these people they should not be flagged as low-quality contributions in any case.
 
+It applies to public repositories only. Every author of a PR in a private repository is an owner, member or collaborator, so the association would exempt every PR. Exempt people in a private repository with [`exempt-users`](#exempt-users).
+
 Valid values: `OWNER`, `MEMBER`, `COLLABORATOR`, `CONTRIBUTOR`, `FIRST_TIMER`, `FIRST_TIME_CONTRIBUTOR`, `MANNEQUIN`, `NONE`
 
 Default: `OWNER,MEMBER,COLLABORATOR`

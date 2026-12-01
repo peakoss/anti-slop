@@ -16,6 +16,7 @@ export function buildContext(): Context {
 		repo: payload.repository.name,
 
 		repoUrl: pr.base.repo.html_url,
+		isPrivate: pr.base.repo.private,
 
 		number: pr.number,
 

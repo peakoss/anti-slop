@@ -5,6 +5,7 @@ export interface Context {
 	repo: string;
 
 	repoUrl: string;
+	isPrivate: boolean;
 
 	number: number;
 
