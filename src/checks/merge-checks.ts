@@ -17,45 +17,57 @@ export async function runMergeChecks(
 	const needsRepoClosed = settings.minRepoMergeRatio > 0;
 	const needsGlobalRatio = settings.minGlobalMergeRatio > 0;
 
-	const [repoMerged, repoClosed, globalMerged, globalClosed] = await Promise.all([
-		needsRepoMerged
-			? searchPrCount(client, `is:pr is:merged author:${user} repo:${repoFull}`)
-			: Promise.resolve(0),
-		needsRepoClosed
-			? searchPrCount(client, `is:pr is:unmerged is:closed author:${user} repo:${repoFull}`)
-			: Promise.resolve(0),
-		needsGlobalRatio
-			? searchPrCount(client, `is:pr is:merged author:${user} ${globalScope}`.trim())
-			: Promise.resolve(0),
-		needsGlobalRatio
-			? searchPrCount(
-					client,
-					`is:pr is:unmerged is:closed author:${user} ${globalScope}`.trim(),
-				)
-			: Promise.resolve(0),
-	]);
+	if (settings.minRepoMergedPrs === 1) {
+		// CONTRIBUTOR means the user has had at least one PR merged.
+		const passed = context.authorAssociation === "CONTRIBUTOR";
+		recordCheck(results, {
+			name: "min-merged-prs",
+			passed,
+			message: passed
+				? `User has author association "${context.authorAssociation}", meets minimum of ${String(settings.minRepoMergedPrs)} merged PR(s)`
+				: `User has author association "${context.authorAssociation}", below minimum of ${String(settings.minRepoMergedPrs)} merged PR(s)`,
+		});
+	}
 
-	if (settings.minRepoMergedPrs > 0) {
-		if (settings.minRepoMergedPrs === 1) {
-			// CONTRIBUTOR means the user has had at least one PR merged.
-			const passed = context.authorAssociation === "CONTRIBUTOR";
-			recordCheck(results, {
-				name: "min-merged-prs",
-				passed,
-				message: passed
-					? `User has author association "${context.authorAssociation}", meets minimum of ${String(settings.minRepoMergedPrs)} merged PR(s)`
-					: `User has author association "${context.authorAssociation}", below minimum of ${String(settings.minRepoMergedPrs)} merged PR(s)`,
-			});
-		} else {
-			const passed = repoMerged >= settings.minRepoMergedPrs;
-			recordCheck(results, {
-				name: "min-merged-prs",
-				passed,
-				message: passed
-					? `User has ${String(repoMerged)} merged PR(s), meets minimum of ${String(settings.minRepoMergedPrs)}`
-					: `User has ${String(repoMerged)} merged PR(s), below minimum of ${String(settings.minRepoMergedPrs)}`,
-			});
-		}
+	let counts: [number, number, number, number];
+	try {
+		counts = await Promise.all([
+			needsRepoMerged
+				? searchPrCount(client, `is:pr is:merged author:${user} repo:${repoFull}`)
+				: Promise.resolve(0),
+			needsRepoClosed
+				? searchPrCount(
+						client,
+						`is:pr is:unmerged is:closed author:${user} repo:${repoFull}`,
+					)
+				: Promise.resolve(0),
+			needsGlobalRatio
+				? searchPrCount(client, `is:pr is:merged author:${user} ${globalScope}`.trim())
+				: Promise.resolve(0),
+			needsGlobalRatio
+				? searchPrCount(
+						client,
+						`is:pr is:unmerged is:closed author:${user} ${globalScope}`.trim(),
+					)
+				: Promise.resolve(0),
+		]);
+	} catch (error) {
+		// The search API answers 422 for an author it cannot search, such as one with a private profile.
+		if (!(error instanceof Error && "status" in error && error.status === 422)) throw error;
+		core.info(`[SKIP] merge-checks — The search API cannot search the PRs of ${user}`);
+		return results;
+	}
+	const [repoMerged, repoClosed, globalMerged, globalClosed] = counts;
+
+	if (settings.minRepoMergedPrs > 1) {
+		const passed = repoMerged >= settings.minRepoMergedPrs;
+		recordCheck(results, {
+			name: "min-merged-prs",
+			passed,
+			message: passed
+				? `User has ${String(repoMerged)} merged PR(s), meets minimum of ${String(settings.minRepoMergedPrs)}`
+				: `User has ${String(repoMerged)} merged PR(s), below minimum of ${String(settings.minRepoMergedPrs)}`,
+		});
 	}
 
 	if (settings.minRepoMergeRatio > 0) {
