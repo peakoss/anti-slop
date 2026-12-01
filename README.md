@@ -20,7 +20,7 @@ Open-source maintainers are drowning in low-quality and AI-generated slop PRs. T
 - **Configurable sensitivity:** The [`max-failures`](docs/rules.md#max-failures) threshold controls how many checks must fail before any actions are taken. The higher the number, the less likely a legitimate contributor is flagged.
 - **Zero-configuration exemptions:** Owners, Members and Collaborators are automatically exempt by default with zero configuration needed.
 - **No inline scripts:** No ugly, unmaintainable and unreadable inline GitHub Action scripts. Just clean, well-named configuration options that are easy to understand and maintain.
-- **Immutable releases:** Pin to a specific version (e.g. `v0.2.0`) and it is guaranteed immutable by GitHub - no convoluted SHA pinning needed but the same security benefits as if you pinned to a specific SHA.
+- **Immutable releases:** Pin to a specific version (e.g. `v0.4.0`) and it is guaranteed immutable by GitHub - no convoluted SHA pinning needed but the same security benefits as if you pinned to a specific SHA.
 
 ## Quick Start
 
@@ -42,7 +42,7 @@ jobs:
   anti-slop:
     runs-on: ubuntu-latest
     steps:
-      - uses: peakoss/anti-slop@v0
+      - uses: peakoss/anti-slop@v0.4.0
         with:
           max-failures: 4
 ```
@@ -87,7 +87,7 @@ jobs:
   pr-quality:
     runs-on: ubuntu-latest
     steps:
-      - uses: peakoss/anti-slop@v0
+      - uses: peakoss/anti-slop@v0.4.0
         with:
           # General Settings
           max-failures: 4
