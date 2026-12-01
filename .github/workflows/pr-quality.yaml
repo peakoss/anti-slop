@@ -1,0 +1,28 @@
+name: PR Quality
+
+on:
+  # The action reads the PR through the API and never checks out or runs its code
+  # jactionlint ignore=dangerous-triggers
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions: {}
+
+cache-mode: none
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  anti-slop:
+    name: Anti Slop
+    permissions:
+      contents: read # read the PR template and the commits of the PR
+      issues: read # read the reactions on the PR
+      pull-requests: write # label, comment on, close and lock the PR
+    runs-on: ubuntu-26.04 # https://github.com/actions/runner-images
+    timeout-minutes: 5
+    steps:
+      - name: Check the PR
+        uses: peakoss/anti-slop@v0.3.0
