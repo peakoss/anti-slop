@@ -1,76 +1,62 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 
-OFF='\033[0m' RED='\033[1;31m' GREEN='\033[1;32m' BLUE='\033[1;34m' BOLD='\033[1m' DIM='\033[2m'
+OPTION="$*"
+VERSION_FILE=release.json
+BUMP_FILES=package.json
+CHANGE_DIRECTORY=.changes
 
-success() { echo -e "  ${GREEN}done:${OFF}  $1"; }
-info()    { echo -e "  ${BLUE}info:${OFF}  $1"; }
-die()     { echo -e "  ${RED}error:${OFF} $1" >&2; exit 1; }
+BOLD=$'\033[1m' BLUE=$'\033[34m' GREEN=$'\033[32m' RED=$'\033[31m' DIM=$'\033[2m' RESET=$'\033[0m'
 
-check_prerequisites() {
-    command -v git > /dev/null 2>&1 || die "git is not installed. Install it from https://git-scm.com"
-    git rev-parse --is-inside-work-tree > /dev/null 2>&1 || die "Not a git repository"
-
-    REPO_ROOT="$(git rev-parse --show-toplevel)"
-    PACKAGE_JSON="$REPO_ROOT/package.json"
-    [ -f "$PACKAGE_JSON" ] || die "package.json not found"
-
-    local msg
-    msg=$(git log -1 --format='%s')
-    [[ "$msg" == chore\(release\):* ]] || die "Last commit is not a release commit: ${msg}"
-
-    CURRENT_VERSION=$(grep -o '"version": *"[^"]*"' "$PACKAGE_JSON" | head -1 | sed 's/"version": *"\(.*\)"/\1/')
-    [ -n "$CURRENT_VERSION" ] || die "Could not read version from package.json"
-    IFS='.' read -r MAJOR MINOR _PATCH <<< "$CURRENT_VERSION"
-
-    CURRENT_TAG="v$CURRENT_VERSION"
-    MAJOR_TAG="v$MAJOR"
+heading() { printf '\n  %s%s%s\n' "$BOLD" "$*" "$RESET"; }
+info() { printf '  %sℹ%s %s\n' "$BLUE" "$RESET" "$*"; }
+ok() { printf '  %s✔%s %s\n' "$GREEN" "$RESET" "$*"; }
+die() {
+	printf '  %s✖%s %s\n' "$RED" "$RESET" "$*" >&2
+	exit 1
+}
+confirm() {
+	local answer
+	printf '\n  %s [y/N] ' "$*"
+	read -r answer
+	[[ "$answer" =~ ^[Yy]$ ]]
 }
 
-confirm_undo() {
-    echo ""
-    echo -e "  ${BOLD}Undo release ${CURRENT_TAG}${OFF}"
-    echo ""
-    echo -e "  This will:"
-    echo -e "  ${DIM}- Delete local tag ${CURRENT_TAG}${OFF}"
-    echo -e "  ${DIM}- Delete local major tag ${MAJOR_TAG} (if present)${OFF}"
-    echo -e "  ${DIM}- Reset the release commit and restore dist/${OFF}"
-    echo ""
-    echo -e -n "  Continue? [y/N] "
-    read -r confirm
-
-    if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
-        info "Aborted"
-        exit 0
-    fi
-    echo ""
-}
-
-delete_local_tags() {
-    git tag -d "$CURRENT_TAG" > /dev/null 2>&1 && success "Deleted local tag ${BOLD}$CURRENT_TAG${OFF}" || true
-    git tag -d "$MAJOR_TAG" > /dev/null 2>&1 && success "Deleted local major tag ${BOLD}$MAJOR_TAG${OFF}" || true
-}
-
-reset_local_commit() {
-    git reset --soft HEAD~1 > /dev/null
-    git restore --staged . > /dev/null
-    git checkout -- "$PACKAGE_JSON" "$REPO_ROOT/dist/" > /dev/null 2>&1
-    success "Reset release commit"
-}
+cd "$(dirname "$0")/.."
 
 main() {
-    check_prerequisites
-    confirm_undo
-    delete_local_tags
-    reset_local_commit
+	[ -z "$OPTION" ] || die "'$OPTION' is not an option, expected none"
+	check_repository
+	heading "Undoing $(git log -1 --format='%h %s')"
+	info "resets the commit and restores $VERSION_FILE, ${BUMP_FILES//,/, }, CHANGELOG.md and $CHANGE_DIRECTORY"
+	confirm "Continue?" || die "aborted, nothing changed"
+	undo_commit
+}
 
-    local restored
-    restored=$(grep -o '"version": *"[^"]*"' "$PACKAGE_JSON" | head -1 | sed 's/"version": *"\(.*\)"/\1/')
+check_repository() {
+	local branch file excludes=()
+	command -v jq > /dev/null || die "jq is not installed"
+	git rev-parse --is-inside-work-tree > /dev/null 2>&1 || die "$PWD is not a git repository"
+	branch="$(git rev-parse --abbrev-ref HEAD)"
+	for file in "$VERSION_FILE" ${BUMP_FILES//,/ } CHANGELOG.md "$CHANGE_DIRECTORY"; do
+		excludes+=(":(exclude)$file")
+	done
+	git diff --quiet HEAD~1 HEAD -- . "${excludes[@]}" || die "the last commit changes more than $VERSION_FILE, ${BUMP_FILES//,/, }, CHANGELOG.md and $CHANGE_DIRECTORY, expected a release commit"
+	[ "$(versions_at HEAD~1)" != "$(versions_at HEAD)" ] || die "the last commit keeps the versions in $VERSION_FILE at $(versions_at HEAD), expected a release commit"
+	[ -z "$(git status --porcelain -- "$VERSION_FILE" ${BUMP_FILES//,/ } CHANGELOG.md "$CHANGE_DIRECTORY")" ] || die "$VERSION_FILE, ${BUMP_FILES//,/, }, CHANGELOG.md or $CHANGE_DIRECTORY has uncommitted changes, commit or stash them first"
+	git fetch --quiet origin || die "could not fetch origin"
+	[ "$(git rev-list --count "origin/$branch..HEAD")" -ge 1 ] || die "the release commit is on origin/$branch already, nothing to undo locally"
+}
 
-    echo ""
-    echo -e "  ${GREEN}${BOLD}Release undone${OFF}"
-    echo -e "  ${DIM}Version restored to:${OFF} v$restored"
-    echo ""
+undo_commit() {
+	git reset --quiet --soft HEAD~1
+	git restore --staged --worktree "$VERSION_FILE" ${BUMP_FILES//,/ } CHANGELOG.md "$CHANGE_DIRECTORY"
+	ok "reset to $DIM$(git rev-parse --short HEAD)$RESET $(git log -1 --format=%s)"
+	ok "$VERSION_FILE is back to $BOLD$(versions_at HEAD)$RESET, the change files are back"
+}
+
+versions_at() {
+	git show "$1:$VERSION_FILE" | jq -r '[paths(scalars) as $path | "\($path | join(".")) \(getpath($path))"] | join(", ")'
 }
 
 main

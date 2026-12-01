@@ -1,9 +1,11 @@
 * text=auto eol=lf
 
 *.md diff=markdown
+CHANGELOG.md merge=union
 
 dist/** -diff linguist-generated=true
 
+/.changes export-ignore
 /.github export-ignore
 *.md export-ignore
 LICENSE export-ignore
