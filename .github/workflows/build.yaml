@@ -3,6 +3,11 @@ name: Build
 on:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      upload:
+        description: Upload the build for the release workflow to commit as dist
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -41,6 +46,15 @@ jobs:
 
       - name: Build the action
         run: mise run build
+
+      - name: Upload the build
+        if: ${{ inputs.upload }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: dist
+          path: build/
+          if-no-files-found: error
+          retention-days: 1
 
   tests:
     name: Tests

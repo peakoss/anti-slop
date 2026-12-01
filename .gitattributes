@@ -3,7 +3,7 @@
 *.md diff=markdown
 CHANGELOG.md merge=union
 
-dist/** -diff linguist-generated=true
+dist/** -diff -merge linguist-generated=true
 
 /.changes export-ignore
 /.github export-ignore
