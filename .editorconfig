@@ -8,9 +8,18 @@ indent_size = 4
 insert_final_newline = true
 trim_trailing_whitespace = true
 
-[*.{yml,yaml}]
+[*.sh]
+binary_next_line = true
+switch_case_indent = true
+space_redirects = true
+
+[*.{yml,yaml,md}]
 indent_style = space
 indent_size = 2
 
 [*.md]
-indent_size = 2
+indent_size = unset
+
+[*.lock]
+indent_style = space
+indent_size = 4

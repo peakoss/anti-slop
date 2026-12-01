@@ -1,6 +1,6 @@
 import type { CheckResult } from "./types";
 import * as core from "@actions/core";
-import { handleFailure, handleSuccess } from "./actions.ts";
+import { addExemptLabel, handleFailure, handleSuccess } from "./actions.ts";
 import { createClient } from "./api.ts";
 import { runBranchChecks } from "./checks/branch-checks.ts";
 import { runCommitChecks } from "./checks/commit-checks.ts";
@@ -31,6 +31,9 @@ export async function run(): Promise<void> {
 		const exempt = checkExemptions(settings, context);
 
 		if (exempt) {
+			if (!isLocal && client && context.reopenedByMaintainer) {
+				await addExemptLabel(settings, context, client);
+			}
 			setOutputs([], settings);
 			await writeJobSummary([], settings);
 			return;
@@ -76,14 +79,11 @@ export async function run(): Promise<void> {
 			core.endGroup();
 
 			core.startGroup("User checks");
-			const userChecks = await runUserChecks(settings, context, client);
-			results.push(...userChecks.results);
+			results.push(...(await runUserChecks(settings, context, client)));
 			core.endGroup();
 
 			core.startGroup("Merge checks");
-			results.push(
-				...(await runMergeChecks(settings, context, client, userChecks.isPrivateProfile)),
-			);
+			results.push(...(await runMergeChecks(settings, context, client)));
 			core.endGroup();
 		} else {
 			core.warning("No valid GitHub token — checks requiring the GitHub API were skipped");

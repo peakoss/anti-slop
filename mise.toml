@@ -1,0 +1,69 @@
+#:schema https://mise.jdx.dev/schema/mise.json
+
+min_version = "2026.12.0"
+
+[settings]
+locked = true
+minimum_release_age = "3d"
+activate_aggressive = true
+use_versions_host = false
+
+[tools]
+# https://github.com/aubepkg/aube/releases/tag/v2.11.1
+aube = "2.11.1"
+# https://github.com/editorconfig-checker/editorconfig-checker/releases/tag/v4.0.2
+editorconfig-checker = "4.0.2"
+# https://github.com/jdx/jactionlint/releases/tag/v2.7.0
+jactionlint = "2.7.0"
+# https://github.com/nodejs/node/releases/tag/v24.23.0
+node = "24.23.0"
+# https://github.com/koalaman/shellcheck/releases/tag/v0.11.0
+shellcheck = "0.11.0"
+# https://github.com/mvdan/sh/releases/tag/v3.14.1
+shfmt = "3.14.1"
+
+[hooks]
+postinstall = "aube install --frozen-lockfile"
+
+[tasks.build]
+description = "Build dist"
+run = "aube exec tsdown"
+
+[tasks.lint]
+description = "Lint and fix"
+run = [
+	"jactionlint --fix --strict-exit",
+	"aube exec prettier --cache --write .",
+	"shfmt --write scripts",
+	"editorconfig-checker -fix -exclude '^LICENSE$|^dist/'",
+	{ parallel = [
+		"aube exec eslint --cache --cache-location node_modules/.cache/eslint --fix .",
+		"aube exec tsc --noEmit",
+		"git ls-files -z '*.sh' | xargs -0 shellcheck",
+	] },
+]
+
+[tasks.test]
+description = "Run the action with the inputs of .env"
+run = "aube exec local-action . src/main.ts .env"
+
+[tasks."test:lint"]
+description = "Lint without fixing"
+run = [
+	{ parallel = [
+		"aube exec eslint --cache --cache-location node_modules/.cache/eslint --max-warnings 0 .",
+		"aube exec tsc --noEmit",
+		"aube exec prettier --cache --check .",
+		"git ls-files -z '*.sh' | xargs -0 shellcheck",
+		"shfmt --diff scripts",
+		"jactionlint --strict-exit",
+		"editorconfig-checker -exclude '^LICENSE$|^dist/'",
+	] },
+]
+
+[tasks."test:all"]
+description = "Lint without fixing, then run the action"
+run = [
+	{ task = "test:lint" },
+	{ task = "test" },
+]

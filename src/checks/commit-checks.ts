@@ -32,8 +32,11 @@ export async function runCommitChecks(
 		per_page: 100,
 	});
 
-	// Exclude inherited commits from the repo's default branch that the PR target branch hasn't caught up to yet.
-	const commits = allCommits.filter((commit) => !inheritedShas.has(commit.sha));
+	// Exclude inherited commits from the repo's default branch that the PR target branch hasn't caught up to yet,
+	// and merge commits, such as the one a maintainer adds with "Update branch".
+	const commits = allCommits.filter(
+		(commit) => !inheritedShas.has(commit.sha) && commit.parents.length < 2,
+	);
 
 	if (settings.maxCommitMessageLength > 0) {
 		const oversizedCommits = commits.filter(
@@ -53,7 +56,7 @@ export async function runCommitChecks(
 	if (settings.requireConventionalCommits) {
 		const subjects = commits
 			.map((commit) => commit.commit.message.split("\n")[0] ?? "")
-			.filter((subject) => !subject.startsWith("Merge ") && !TITLE_PATTERN.test(subject));
+			.filter((subject) => !TITLE_PATTERN.test(subject));
 
 		const passed = subjects.every((subject) => CONVENTIONAL_PATTERN.test(subject));
 		recordCheck(results, {

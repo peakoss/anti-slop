@@ -5,6 +5,7 @@ export interface Context {
 	repo: string;
 
 	repoUrl: string;
+	isPrivate: boolean;
 
 	number: number;
 
@@ -19,6 +20,7 @@ export interface Context {
 
 	userLogin: string;
 	authorAssociation: AuthorAssociation;
+	reopenedByMaintainer: boolean;
 
 	labels: string[];
 	milestone: string | null;

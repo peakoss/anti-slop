@@ -11,7 +11,7 @@ const config: Config[] = defineConfig(
 	...tseslint.configs.stylisticTypeChecked,
 	prettier,
 	{
-		ignores: ["dist/**", "node_modules/**"],
+		ignores: ["build/**", "dist/**", "node_modules/**"],
 	},
 	{
 		linterOptions: {

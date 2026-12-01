@@ -4,9 +4,15 @@
 
 node_modules
 .npm
-.bun
 
 *.log*
 
 .DS_Store
 Thumbs.db
+
+mise.local.toml
+mise.local.lock
+mise.*.local.toml
+mise.*.local.lock
+
+build/

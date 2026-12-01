@@ -1,0 +1,47 @@
+name: Tests
+
+on:
+  workflow_call:
+
+permissions: {}
+
+cache-mode: none
+
+env:
+  # https://github.com/jdx/mise/releases/tag/v2026.12.0
+  MISE_VERSION: 2026.12.0
+  # https://github.com/github/gh-actions-lock/releases/tag/v0.5.1
+  GH_ACTIONS_LOCK_VERSION: v0.5.1
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    name: Lint repository
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04 # https://github.com/actions/runner-images
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the tools and dependencies the lockfiles pin
+        uses: jdx/mise-action@v5.4.0
+        with:
+          version: ${{ env.MISE_VERSION }}
+          cache: false
+
+      - name: Lint the repository
+        run: mise run test:lint
+
+      - name: Verify the action lockfile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh extension install github/gh-actions-lock --pin "$GH_ACTIONS_LOCK_VERSION"
+          gh actions-lock --verify

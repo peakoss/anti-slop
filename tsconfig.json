@@ -36,10 +36,10 @@
 		"verbatimModuleSyntax": true,
 
 		// Language
-		"lib": ["ES2024"],
+		"lib": ["ES2025"],
 		"libReplacement": false,
 		"moduleDetection": "force",
-		"target": "ES2024",
+		"target": "ES2025",
 
 		// Projects
 		"incremental": true,

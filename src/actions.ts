@@ -1,29 +1,66 @@
 import type { Context, Octokit, Settings } from "./types";
 import * as core from "@actions/core";
 
+async function removeLabels(client: Octokit, context: Context, labels: string[]): Promise<void> {
+	for (const label of labels) {
+		try {
+			await client.rest.issues.removeLabel({
+				owner: context.owner,
+				repo: context.repo,
+				issue_number: context.number,
+				name: label,
+			});
+		} catch {
+			core.info(
+				`Could not remove label "${label}" from PR #${String(context.number)} as it was not found`,
+			);
+		}
+	}
+	if (labels.length > 0) core.info(`Removed label(s): ${labels.join(", ")} from the PR.`);
+}
+
+export async function addExemptLabel(
+	settings: Settings,
+	context: Context,
+	client: Octokit,
+): Promise<void> {
+	const exemptLabel =
+		settings.exemptPrLabel !== "" ? settings.exemptPrLabel : settings.exemptLabel;
+	if (exemptLabel === "") return;
+	try {
+		await client.rest.issues.addLabels({
+			owner: context.owner,
+			repo: context.repo,
+			issue_number: context.number,
+			labels: [exemptLabel],
+		});
+		core.info(`Added label(s): ${exemptLabel} to the PR.`);
+	} catch (error) {
+		const msg = error instanceof Error ? error.message : "Unknown error";
+		core.warning(`Failed to add the exempt label: ${msg}`);
+	}
+}
+
 export async function handleSuccess(
 	settings: Settings,
 	context: Context,
 	client: Octokit,
 ): Promise<void> {
 	core.info("Executing success actions...");
-	if (settings.successAddPrLabels.length === 0) {
-		core.info("No label(s) to add on success");
-		return;
-	}
-
 	try {
-		core.info("Adding label(s) to the PR...");
-		await client.rest.issues.addLabels({
-			owner: context.owner,
-			repo: context.repo,
-			issue_number: context.number,
-			labels: settings.successAddPrLabels,
-		});
-		core.info(`Added label(s): ${settings.successAddPrLabels.join(", ")} to the PR.`);
-	} catch (error: unknown) {
+		await removeLabels(client, context, settings.failureAddPrLabels);
+		if (settings.successAddPrLabels.length > 0) {
+			await client.rest.issues.addLabels({
+				owner: context.owner,
+				repo: context.repo,
+				issue_number: context.number,
+				labels: settings.successAddPrLabels,
+			});
+			core.info(`Added label(s): ${settings.successAddPrLabels.join(", ")} to the PR.`);
+		}
+	} catch (error) {
 		const msg = error instanceof Error ? error.message : "Unknown error";
-		core.warning(`Failed to add label(s) to the PR: ${msg}`);
+		core.warning(`Failed to execute success actions: ${msg}`);
 	}
 }
 
@@ -39,25 +76,10 @@ export async function handleFailure(
 	const number = context.number;
 
 	try {
-		if (settings.failureRemovePrLabels.length > 0) {
-			for (const label of settings.failureRemovePrLabels) {
-				try {
-					await client.rest.issues.removeLabel({
-						owner,
-						repo,
-						issue_number: number,
-						name: label,
-					});
-				} catch {
-					core.info(
-						`Could not remove label "${label}" from PR #${String(number)} as it was not found`,
-					);
-				}
-			}
-			core.info(
-				`Removed label(s): ${settings.failureRemovePrLabels.join(", ")} from the PR.`,
-			);
-		}
+		await removeLabels(client, context, [
+			...settings.successAddPrLabels,
+			...settings.failureRemovePrLabels,
+		]);
 
 		if (settings.failureRemoveAllPrLabels) {
 			await client.rest.issues.removeAllLabels({
@@ -107,7 +129,7 @@ export async function handleFailure(
 			});
 			core.info(`Locked the PR.`);
 		}
-	} catch (error: unknown) {
+	} catch (error) {
 		const msg = error instanceof Error ? error.message : "Unknown error";
 		core.warning(`Failed to execute failure actions: ${msg}`);
 	}

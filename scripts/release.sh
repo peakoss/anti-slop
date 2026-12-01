@@ -1,219 +1,367 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 
-OFF='\033[0m' RED='\033[1;31m' GREEN='\033[1;32m' BLUE='\033[1;34m' BOLD='\033[1m' DIM='\033[2m'
+OPTION="$*"
+VERSION_FILE=release.json
+BUMP_FILES=package.json
+CHANGE_DIRECTORY=.changes
+SECTIONS='Breaking Changes,Security,Added,Changed,Deprecated,Removed,Fixed,Refactored,Maintenance'
+ARTIFACT=action
+WORK_DIR="$(mktemp -d)"
 
-die()     { echo -e "  ${RED}error:${OFF} $1" >&2; exit 1; }
-info()    { echo -e "  ${BLUE}info:${OFF}  $1"; }
-success() { echo -e "  ${GREEN}done:${OFF}  $1"; }
+BOLD=$'\033[1m' BLUE=$'\033[34m' GREEN=$'\033[32m' YELLOW=$'\033[33m' RED=$'\033[31m' DIM=$'\033[2m' RESET=$'\033[0m'
 
-check_prerequisites() {
-    command -v git > /dev/null 2>&1 || die "git is not installed. Install it from https://git-scm.com"
-    git rev-parse --is-inside-work-tree > /dev/null 2>&1 || die "Not a git repository"
+heading() { printf '\n  %s%s%s\n' "$BOLD" "$*" "$RESET"; }
+info() { printf '  %sℹ%s %s\n' "$BLUE" "$RESET" "$*"; }
+ok() { printf '  %s✔%s %s\n' "$GREEN" "$RESET" "$*"; }
+warn() { printf '  %s⚠%s %s\n' "$YELLOW" "$RESET" "$*"; }
+die() {
+	printf '  %s✖%s %s\n' "$RED" "$RESET" "$*" >&2
+	exit 1
+}
+confirm() {
+	local answer
+	printf '\n  %s [y/N] ' "$*"
+	read -r answer
+	[[ "$answer" =~ ^[Yy]$ ]]
+}
+hint() { printf '  %-26s%s%s%s\n' "$1" "$DIM" "$2" "$RESET"; }
 
-    local current_branch
-    current_branch=$(git rev-parse --abbrev-ref HEAD)
-    if [ "$current_branch" != "main" ]; then
-        die "Must be on ${BOLD}main${OFF}${RED} branch (current: ${BOLD}$current_branch${OFF}${RED})${OFF}"
-    fi
+cd "$(dirname "$0")/.."
+trap 'rm -rf "$WORK_DIR"; tput cnorm 2> /dev/null || true' EXIT
 
-    if [ -n "$(git status --porcelain)" ]; then
-        die "Working tree is not clean. Commit or stash your changes first."
-    fi
+main() {
+	[ -z "$OPTION" ] || die "'$OPTION' is not an option, expected none"
+	check_repository
+	read_versions
+	read_changes
+	select_stage
+	select_version
+	heading "Releasing v$new_version"
+	update_changelog
+	update_change_files
+	update_version
+	commit
+	push
+}
 
-    git fetch origin --quiet 2>/dev/null || die "Could not fetch from remote"
-    local ahead
-    ahead=$(git rev-list --count origin/main..HEAD 2>/dev/null || echo "0")
-    if [ "$ahead" -gt 0 ]; then
-        die "Local branch is $ahead commit(s) ahead of origin/main. Push your changes first."
-    fi
+check_repository() {
+	local counts behind ahead entries fetched stale
+	heading "Checking the repository"
+	command -v jq > /dev/null || die "jq is not installed"
+	git rev-parse --is-inside-work-tree > /dev/null 2>&1 || die "$PWD is not a git repository"
+	branch="$(git symbolic-ref --quiet --short HEAD)" || die "HEAD is detached, expected a branch"
+	[[ "$branch" =~ ^(main|next|v[0-9]+(\.[0-9]+)?\.x|release/v([0-9]+\.[0-9]+))$ ]] \
+		|| die "$branch releases nothing"
+	line="${BASH_REMATCH[3]}"
+	channel=stable
+	[[ ! "$branch" =~ ^(next|release/) ]] || channel=preview
+	[ -z "$(git status --porcelain)" ] || die "the working tree is not clean, commit or stash first"
+	[ "$(git rev-parse --is-shallow-repository)" = false ] || die "the clone is shallow, run git fetch --unshallow first"
+	fetched="$(git fetch --porcelain --no-progress --prune --tags origin)" || {
+		stale="$(awk '$1 == "!" { sub("^refs/tags/", "", $4); print $4 }' <<< "$fetched" | paste -sd ' ' -)"
+		[ -z "$stale" ] || die "the local tag(s) $stale differ from origin, check them with git ls-remote --tags origin, then run git fetch --tags --force origin"
+		die "could not fetch origin"
+	}
+	counts="$(git rev-list --left-right --count "origin/$branch...HEAD" 2> /dev/null)" || die "origin has no branch $branch, push it first"
+	read -r behind ahead <<< "$counts"
+	[ "$behind" = 0 ] || die "$branch is $behind commit(s) behind origin/$branch, pull first"
+	[ "$ahead" = 0 ] || die "$branch is $ahead commit(s) ahead of origin/$branch, push first"
+	ok "$branch is clean and in sync with origin/$branch"
+	grep -qx '## \[Unreleased\]' CHANGELOG.md || die "CHANGELOG.md has no ## [Unreleased] heading, expected one above the first release"
+	entries="$(git ls-files "$CHANGE_DIRECTORY" | wc -l | tr -d ' ')"
+	[ "$entries" != 0 ] || die "$CHANGE_DIRECTORY has no change files, describe the changes first with scripts/change.sh"
+	ok "$CHANGE_DIRECTORY lists $BOLD$entries$RESET change(s), the notes of this release"
+}
 
-    REPO_ROOT="$(git rev-parse --show-toplevel)"
-    PACKAGE_JSON="$REPO_ROOT/package.json"
-    [ -f "$PACKAGE_JSON" ] || die "package.json not found"
+read_versions() {
+	local released
+	version="$(artifact_version "$channel")"
+	released="$(artifact_version stable)"
+	[ -n "$version" ] && [ -n "$released" ] || die "$VERSION_FILE has no versions of $ARTIFACT"
+	stable="$(merged_tags | tag_versions | awk '!/-/' | sort -V | tail -n 1)"
+	stable="${stable:-$released}"
+	! newer "$released" "$stable" || die "$VERSION_FILE sets the stable version $released, $branch released $stable last, publish $released first"
+	ok "$VERSION_FILE sets the $channel version $BOLD$version$RESET"
+}
 
-    CURRENT_VERSION=$(grep -o '"version": *"[^"]*"' "$PACKAGE_JSON" | head -1 | sed 's/"version": *"\(.*\)"/\1/')
-    [ -n "$CURRENT_VERSION" ] || die "Could not read version from package.json"
-    IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT_VERSION"
+read_changes() {
+	local file
+	required="patch"
+	if grep -qx 'breaking: true' "$CHANGE_DIRECTORY"/*.md; then
+		required=major
+		[ "${stable%%.*}" != 0 ] || required=minor
+	elif grep -qxE 'type: (added|changed|deprecated|removed)' "$CHANGE_DIRECTORY"/*.md; then
+		required=minor
+	fi
+	info "the change files need a $BOLD$required$RESET release"
+	for file in $(grep -lx 'breaking: true' "$CHANGE_DIRECTORY"/*.md || true); do
+		warn "$file is a breaking change"
+	done
+}
+
+select_stage() {
+	local stages=(alpha beta rc) selected=0 i
+	stage=
+	[ "$channel" = preview ] || return 0
+	for i in "${!stages[@]}"; do
+		[[ "$version" != *-"${stages[$i]}".* ]] || selected="$i"
+	done
+	heading "Select the stage"
+	stage="${stages[$(menu "$selected" "${stages[@]}")]}"
 }
 
 select_version() {
-    local next_patch="$MAJOR.$MINOR.$((PATCH + 1))"
-    local next_minor="$MAJOR.$((MINOR + 1)).0"
-    local next_major="$((MAJOR + 1)).0.0"
-    local options=("patch  →  v$next_patch" "minor  →  v$next_minor" "major  →  v$next_major")
-    local selected=0 num=${#options[@]}
-
-    echo ""
-    echo -e "  Current version: ${BOLD}v${CURRENT_VERSION}${OFF}"
-    echo ""
-    echo -e "  ${BOLD}Select release type:${OFF}"
-    echo ""
-
-    tput civis 2>/dev/null || true
-
-    local draw clear
-    draw() {
-        for i in "${!options[@]}"; do
-            if [ "$i" -eq "$selected" ]; then
-                echo -e "  ${GREEN}❯ ${options[$i]}${OFF}"
-            else
-                echo -e "  ${DIM}  ${options[$i]}${OFF}"
-            fi
-        done
-    }
-    clear() {
-        for _ in "${options[@]}"; do
-            tput cuu1 2>/dev/null
-            tput el 2>/dev/null
-        done
-    }
-
-    draw
-    while true; do
-        read -rsn1 key
-        if [ "$key" = $'\x1b' ]; then
-            read -rsn2 key
-            case "$key" in
-                '[A') [ "$selected" -gt 0 ] && selected=$((selected - 1)) ;;
-                '[B') [ "$selected" -lt $((num - 1)) ] && selected=$((selected + 1)) ;;
-            esac
-            clear
-            draw
-        elif [ "$key" = '' ]; then
-            break
-        fi
-    done
-
-    tput cnorm 2>/dev/null || true
-
-    case $selected in
-        0) NEW_VERSION="$next_patch" ;;
-        1) NEW_VERSION="$next_minor" ;;
-        2) NEW_VERSION="$next_major" ;;
-    esac
-
-    SELECTED="$selected"
-    NEW_TAG="v$NEW_VERSION"
-    if [ "$selected" -eq 2 ]; then
-        MAJOR_TAG="v$((MAJOR + 1))"
-    else
-        MAJOR_TAG="v$MAJOR"
-    fi
+	local bases=() base candidate options=() labels=() selected=0
+	if [ -n "$line" ]; then
+		bases=("$line.0")
+	elif [ "$channel" = preview ]; then
+		bases=("$(next_version "$stable" minor)" "$(next_version "$stable" major)")
+		[ "$required" != major ] || selected=1
+		if [[ "$version" == *-* ]] && newer "${version%%-*}" "$stable"; then
+			if taken "${version%%-*}"; then
+				info "${version%%-*} is taken by $holder"
+			else
+				bases=("${version%%-*}" "${bases[@]}")
+				selected=0
+			fi
+		fi
+	elif [ "$stable" = 0.0.0 ]; then
+		bases=("$(next_version "$stable" minor)" "$(next_version "$stable" major)")
+	else
+		bases=("$(next_version "$stable" patch)")
+		[[ "$branch" == v*.*.x ]] || bases+=("$(next_version "$stable" minor)")
+		[ "$branch" != main ] || bases+=("$(next_version "$stable" major)")
+		case "$required" in
+			minor) selected=1 ;;
+			major) selected=2 ;;
+		esac
+	fi
+	for base in "${bases[@]}"; do
+		candidate="$base"
+		if [ -n "$stage" ]; then
+			candidate="$base-$stage.1"
+			[ "$base-$stage" != "${version%.*}" ] || candidate="$base-$stage.$((${version##*.} + 1))"
+		fi
+		if newer "$candidate" "$version" && [[ " ${options[*]:-} " != *" $candidate "* ]]; then
+			options+=("$candidate")
+			labels+=("v$candidate ($(bump_kind "$base"))")
+			! in_progress "$base" || warn "$base is in progress, held by $holder"
+		fi
+	done
+	[ -n "${options[*]:-}" ] || die "$branch is at $version, no $stage prerelease follows it"
+	[ "$selected" -lt "${#options[@]}" ] || selected=$((${#options[@]} - 1))
+	heading "Select the version"
+	new_version="${options[$(menu "$selected" "${labels[@]}")]}"
 }
 
-build_action() {
-    echo ""
-    command -v bun > /dev/null 2>&1 || die "bun is not installed. Install it from https://bun.sh"
-
-    local bun_version
-    bun_version=$(bun --version)
-    info "Using bun ${BOLD}v${bun_version}${OFF}"
-
-    info "Removing node_modules..."
-    rm -rf "$REPO_ROOT/node_modules"
-    success "Removed node_modules"
-
-    info "Installing dependencies from frozen lockfile..."
-    local install_output
-    install_output=$(bun install --frozen-lockfile 2>&1) || die "bun install failed."
-    local install_time
-    install_time=$(echo "$install_output" | grep -oE '[0-9]+\.[0-9]+m?s' | tail -1)
-    success "Installed dependencies ${DIM}[${install_time}]${OFF}"
-
-    info "Building action..."
-    local build_output
-    build_output=$(bun run build 2>&1) || die "Build failed. Fix errors before releasing."
-    local build_time
-    build_time=$(echo "$build_output" | sed 's/\x1b\[[0-9;]*m//g' | grep -oE '[0-9]+m?s' | tail -1)
-    success "Built dist/index.mjs ${DIM}[${build_time}]${OFF}"
-
-    if git diff --quiet -- "$REPO_ROOT/dist/"; then
-        info "dist/ is already up to date"
-    else
-        git add "$REPO_ROOT/dist/" > /dev/null
-        info "Staged dist/ changes"
-    fi
+update_changelog() {
+	local heading=''
+	[ "$channel" = preview ] || heading="## [v$new_version] - $(date +%Y-%m-%d)"
+	print_notes > "$WORK_DIR/notes.md"
+	awk -v heading="$heading" -v notes="$WORK_DIR/notes.md" '
+		/^## / { inside = 0 }
+		/^## \[Unreleased\]$/ {
+			inside = 1
+			print
+			print ""
+			if (heading != "") { print heading; print "" }
+			while ((getline line < notes) > 0) print line
+			next
+		}
+		!inside
+	' CHANGELOG.md > "$WORK_DIR/CHANGELOG.md"
+	cp "$WORK_DIR/CHANGELOG.md" CHANGELOG.md
+	ok "CHANGELOG.md lists the changes under $BOLD${heading:-## [Unreleased]}$RESET"
 }
 
-bump_version() {
-    echo ""
-    info "Bumping ${BOLD}v${CURRENT_VERSION}${OFF} → ${BOLD}${NEW_TAG}${OFF}"
-    echo ""
-
-    if [[ "$OSTYPE" == "darwin"* ]]; then
-        sed -i '' "s/\"version\": \"$CURRENT_VERSION\"/\"version\": \"$NEW_VERSION\"/" "$PACKAGE_JSON"
-    else
-        sed -i "s/\"version\": \"$CURRENT_VERSION\"/\"version\": \"$NEW_VERSION\"/" "$PACKAGE_JSON"
-    fi
-    success "Updated package.json to ${BOLD}$NEW_VERSION${OFF}"
-
-    git add "$PACKAGE_JSON" > /dev/null
-    local short_hash
-    short_hash=$(git commit -S -m "chore(release): $NEW_TAG" --quiet && git rev-parse --short HEAD)
-    FULL_COMMIT_HASH=$(git rev-parse HEAD)
-    success "Created commit ${DIM}(${short_hash})${OFF}"
+print_notes() {
+	local section entries sections
+	IFS=, read -ra sections <<< "$SECTIONS"
+	for section in "${sections[@]}"; do
+		entries="$(awk -v section="$section" '
+			FNR == 1 { fences = 0; type = ""; breaking = 0; summary = "" }
+			fences < 2 {
+				if ($0 == "---") fences++
+				else if ($1 == "type:") type = $2
+				else if ($0 == "breaking: true") breaking = 1
+				next
+			}
+			NF && tolower(section) == (breaking ? "breaking changes" : type) {
+				if (summary == "") summary = $0
+				entry = (/^- / ? "  " : "- ") $0 "\n"
+				if (summary ~ / from [^ ]*[0-9][^ ]* to [^ ]*[0-9][^ ]*$/) bumps = bumps entry
+				else entries = entries entry
+			}
+			END { printf "%s%s", entries, bumps }
+		' "$CHANGE_DIRECTORY"/*.md)"
+		[ -z "$entries" ] || printf '### %s\n\n%s\n\n' "$section" "$entries"
+	done
 }
 
-create_tags() {
-    git tag "$NEW_TAG" --annotate --sign --message "Release $NEW_TAG"
-    success "Created tag ${BOLD}$NEW_TAG${OFF}"
-
-    if [ "$SELECTED" -eq 2 ]; then
-        git tag "$MAJOR_TAG" --annotate --sign --message "Release $MAJOR_TAG"
-        success "Created major tag ${BOLD}$MAJOR_TAG${OFF}"
-    else
-        git tag "$MAJOR_TAG" --force --annotate --sign --message "Update $MAJOR_TAG to $NEW_TAG" > /dev/null 2>&1
-        success "Updated major tag ${BOLD}$MAJOR_TAG${OFF} → ${BOLD}$NEW_TAG${OFF}"
-    fi
+update_change_files() {
+	local file
+	if [ "$channel" = stable ]; then
+		rm "$CHANGE_DIRECTORY"/*.md
+		ok "$CHANGE_DIRECTORY is empty, CHANGELOG.md lists the changes now"
+		return
+	fi
+	for file in "$CHANGE_DIRECTORY"/*.md; do
+		! grep -q '^version: ' "$file" || continue
+		awk -v version="$new_version" '/^---$/ && ++fences == 2 { print "version: " version } { print }' "$file" > "$WORK_DIR/change.md"
+		cp "$WORK_DIR/change.md" "$file"
+	done
+	ok "$CHANGE_DIRECTORY names ${BOLD}v$new_version$RESET in the change files that had no version"
 }
 
-push_release() {
-    echo ""
-    echo -e "  ${BOLD}Ready to push:${OFF}"
-    echo -e "  ${DIM}Tag:${OFF}    $NEW_TAG"
-    echo -e "  ${DIM}Major:${OFF}  $MAJOR_TAG"
-    echo ""
-    echo -e -n "  Push to remote? [y/N] "
-    read -r confirm
-
-    if [[ ! "$confirm" =~ ^[Yy]$ ]]; then
-        echo ""
-        info "Skipped push. To push manually run:"
-        echo -e "  ${DIM}git push --follow-tags${OFF}"
-        [ "$SELECTED" -ne 2 ] && echo -e "  ${DIM}git push origin $MAJOR_TAG --force${OFF}"
-        echo ""
-        info "To undo this release run: ${DIM}scripts/undo-release.sh${OFF}"
-        return
-    fi
-
-    git push --follow-tags --quiet
-    [ "$SELECTED" -ne 2 ] && git push origin "$MAJOR_TAG" --force --quiet
-    success "Pushed to remote"
-
-    echo ""
-    echo -e "  ${GREEN}${BOLD}Release $NEW_TAG complete!${OFF}"
-    echo ""
-    echo -e "  ${BOLD}Next steps:${OFF}"
-    echo -e "  ${DIM}- Create a new GitHub release for this version${OFF}"
-    echo ""
-    echo -e "  ${BOLD}Tag:${OFF}    $NEW_TAG"
-    echo -e "  ${BOLD}Major:${OFF}  $MAJOR_TAG"
-    echo ""
-    echo -e "  Users can reference this action as:"
-    echo -e "  ${DIM}-${OFF} peakoss/anti-slop@$NEW_TAG"
-    echo -e "  ${DIM}-${OFF} peakoss/anti-slop@$MAJOR_TAG"
-    echo -e "  ${DIM}-${OFF} peakoss/anti-slop@$FULL_COMMIT_HASH ${DIM}(commit SHA)${OFF}"
-    echo ""
+update_version() {
+	local file
+	jq --tab --arg channel "$channel" --arg artifact "$ARTIFACT" --arg version "$new_version" '.[$channel][$artifact] = $version' "$VERSION_FILE" > "$WORK_DIR/release.json"
+	cp "$WORK_DIR/release.json" "$VERSION_FILE"
+	ok "$VERSION_FILE sets the $channel version $version → $BOLD$new_version$RESET"
+	for file in ${BUMP_FILES//,/ }; do
+		jq --tab --arg version "$new_version" '.version = $version' "$file" > "$WORK_DIR/bump.json"
+		cp "$WORK_DIR/bump.json" "$file"
+		ok "$file sets the version $BOLD$new_version$RESET"
+	done
 }
 
-main() {
-    check_prerequisites
-    select_version
-    build_action
-    bump_version
-    create_tags
-    push_release
+commit() {
+	git add --all -- "$VERSION_FILE" CHANGELOG.md "$CHANGE_DIRECTORY" ${BUMP_FILES//,/ }
+	local sign=-S kind=signed
+	if ! git commit-tree -S -m 'release signing check' 'HEAD^{tree}' > /dev/null 2>&1 < /dev/null; then
+		sign=--no-gpg-sign kind=unsigned
+		warn "git cannot sign a commit (no user.signingkey, or no agent that holds the key), the release commit is unsigned"
+	fi
+	git commit --quiet "$sign" --message "feat(release): bump $ARTIFACT version to v$new_version"
+	ok "$kind commit $DIM$(git rev-parse --short HEAD)$RESET $(git log -1 --format=%s)"
+}
+
+push() {
+	local runs
+	if confirm "Push to origin/$branch?"; then
+		git push --quiet origin "$branch"
+		ok "pushed ${BOLD}v$new_version$RESET to origin/$branch"
+		runs="$(git remote get-url origin | sed -E 's#^(ssh://)?git@github\.com[:/]#https://github.com/#; s#\.git$##')/actions/workflows/release.yaml?query=branch%3A$branch"
+		info "the release workflow builds dist/ and publishes v$new_version at $runs"
+		heading "Next"
+		hint "gh run watch" "follow the release workflow"
+	else
+		info "not pushed"
+		heading "Next"
+		hint "git push" "push the release commit later"
+		hint "scripts/undo-release.sh" "undo the release commit"
+	fi
+}
+
+artifact_version() {
+	jq -r --arg channel "$1" --arg artifact "$ARTIFACT" '.[$channel][$artifact] // empty' "$VERSION_FILE"
+}
+
+merged_tags() {
+	local tag
+	for tag in $(release_tags); do
+		! git merge-base --is-ancestor "$(release_commit "$tag")" HEAD || echo "$tag"
+	done
+}
+
+release_commit() {
+	if [ "$(git log -1 --format=%s "$1")" = "build(release): build dist for $1" ]; then
+		git rev-parse "$1^"
+	else
+		git rev-parse "$1^{commit}"
+	fi
+}
+
+release_tags() {
+	git tag --list "$@" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$' || true
+}
+
+tag_versions() {
+	sed 's/^v//'
+}
+
+bump_kind() {
+	local major minor
+	IFS=. read -r major minor _ <<< "$stable"
+	if [ "${1%%.*}" != "$major" ]; then
+		echo major
+	elif [ "$(cut -d. -f2 <<< "$1")" != "$minor" ]; then
+		echo minor
+	else
+		echo patch
+	fi
+}
+
+next_version() {
+	local major minor patch
+	IFS=. read -r major minor patch <<< "${1%%-*}"
+	while true; do
+		case "$2" in
+			patch) patch=$((patch + 1)) ;;
+			minor) minor=$((minor + 1)) patch=0 ;;
+			major) major=$((major + 1)) minor=0 patch=0 ;;
+		esac
+		taken "$major.$minor.$patch" || break
+	done
+	echo "$major.$minor.$patch"
+}
+
+taken() {
+	local tag
+	for tag in $(release_tags "v$1"); do
+		holder="$tag, which $branch does not contain"
+		git merge-base --is-ancestor "$(release_commit "$tag")" HEAD || return 0
+	done
+	[ "$channel" = preview ] && in_progress "$1"
+}
+
+in_progress() {
+	local tag release="release/v${1%.0}"
+	if [ "$release" != "$branch" ] && git rev-parse --quiet --verify "origin/$release" > /dev/null; then
+		holder="$release"
+		[ "$channel" = stable ] || return 0
+		git merge-base --is-ancestor "origin/$release" HEAD || return 0
+	fi
+	for tag in $(release_tags "v$1-*"); do
+		holder="$tag, which $branch does not contain"
+		git merge-base --is-ancestor "$(release_commit "$tag")" HEAD || return 0
+	done
+	return 1
+}
+
+newer() {
+	[ "$1" != "$2" ] && [ "$(printf '%s\n' "$1" "$2" | sed 's/-/~/' | sort -V | tail -n 1 | sed 's/~/-/')" = "$1" ]
+}
+
+menu() {
+	local selected="$1" options key i
+	shift
+	options=("$@")
+	tput civis >&2 2> /dev/null || true
+	while true; do
+		for i in "${!options[@]}"; do
+			if [ "$i" = "$selected" ]; then
+				printf '  %s❯ %s%s\n' "$GREEN" "${options[$i]}" "$RESET" >&2
+			else
+				printf '  %s  %s%s\n' "$DIM" "${options[$i]}" "$RESET" >&2
+			fi
+		done
+		IFS= read -rsn1 key
+		if [ "$key" = $'\x1b' ]; then
+			IFS= read -rsn2 key
+			if [ "$key" = '[A' ] && [ "$selected" -gt 0 ]; then
+				selected=$((selected - 1))
+			elif [ "$key" = '[B' ] && [ "$selected" -lt $((${#options[@]} - 1)) ]; then
+				selected=$((selected + 1))
+			fi
+		elif [ -z "$key" ]; then
+			break
+		fi
+		printf '\033[%dA\033[J' "${#options[@]}" >&2
+	done
+	tput cnorm >&2 2> /dev/null || true
+	echo "$selected"
 }
 
 main

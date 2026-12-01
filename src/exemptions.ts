@@ -25,12 +25,18 @@ export function checkExemptions(settings: Settings, context: Context): boolean {
 	}
 
 	if (
+		!context.isPrivate &&
 		settings.exemptAuthorAssociation.length > 0 &&
 		settings.exemptAuthorAssociation.some((assoc) => assoc === context.authorAssociation)
 	) {
 		core.info(
 			`Author association "${context.authorAssociation}" is exempt — skipping all checks`,
 		);
+		return true;
+	}
+
+	if (context.reopenedByMaintainer) {
+		core.info("PR reopened by a maintainer — skipping all checks");
 		return true;
 	}
 
