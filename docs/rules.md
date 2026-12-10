@@ -388,6 +388,126 @@ This is useful because some users have a high merge ratio only because they merg
 
 Default: `false`
 
+## max-open-prs
+
+Maximum number of open PRs the author may have in this repository, the PR being checked included. If the author has more open PRs, the `max-open-prs` check fails.
+
+Set to `0` to disable this check entirely.
+
+Slop campaigns tend to open many PRs at once and leave them for the maintainers to sort out. A cap on open PRs keeps one author from flooding the review queue.
+
+Valid range: `0` to `1000`
+
+Default: `10`
+
+## max-closed-prs
+
+Maximum number of closed unmerged (rejected) PRs the author may have in this repository. If the author has more, the `max-closed-prs` check fails.
+
+Set to `0` to disable this check entirely.
+
+An author whose PRs keep getting rejected in your repository is likely to send more of the same. Unlike [`min-repo-merge-ratio`](#min-repo-merge-ratio), this counts rejections without weighing them against merged PRs.
+
+Valid range: `0` to `1000`
+
+Default: `0` (disabled)
+
+## max-total-prs
+
+Maximum number of PRs, open, merged and closed, the author may have in this repository, the PR being checked included. If the author has more, the `max-total-prs` check fails.
+
+Set to `0` to disable this check entirely.
+
+Use this to cap how many PRs one author can ever submit, such as in a repository that takes only a few outside contributions.
+
+Valid range: `0` to `10000`
+
+Default: `0` (disabled)
+
+## max-open-prs-global
+
+Maximum number of open PRs the author may have across all public GitHub repositories, the PR being checked included. If the author has more, the `max-open-prs-global` check fails.
+
+Set to `0` to disable this check entirely.
+
+Accounts that run automated tooling often have hundreds of PRs open across many projects at the same time.
+
+Valid range: `0` to `10000`
+
+Default: `0` (disabled)
+
+## max-closed-prs-global
+
+Maximum number of closed unmerged (rejected) PRs the author may have across all public GitHub repositories. If the author has more, the `max-closed-prs-global` check fails.
+
+Set to `0` to disable this check entirely.
+
+A long history of rejected PRs across many projects is a strong signal of low-quality contributions. Unlike [`min-global-merge-ratio`](#min-global-merge-ratio), this ignores [`global-merge-ratio-exclude-own`](#global-merge-ratio-exclude-own) and does not weigh rejections against merged PRs.
+
+Valid range: `0` to `10000`
+
+Default: `0` (disabled)
+
+## max-total-prs-global
+
+Maximum number of PRs, open, merged and closed, the author may have across all public GitHub repositories, the PR being checked included. If the author has more, the `max-total-prs-global` check fails.
+
+Set to `0` to disable this check entirely.
+
+Use this to catch accounts with an unusually high PR volume, keeping in mind that prolific legitimate contributors also have many PRs.
+
+Valid range: `0` to `100000`
+
+Default: `0` (disabled)
+
+## max-open-prs-period
+
+Only count the open PRs opened in the last `day`, `week`, `month` or `year` for [`max-open-prs`](#max-open-prs). The period runs back from the time of the check, a `month` is 30 days and a `year` 365 days.
+
+Leave it empty to count the open PRs of all time.
+
+Default: `""` (all time)
+
+## max-closed-prs-period
+
+Only count the closed unmerged PRs closed in the last `day`, `week`, `month` or `year` for [`max-closed-prs`](#max-closed-prs). The period runs back from the time of the check, a `month` is 30 days and a `year` 365 days.
+
+Leave it empty to count the closed unmerged PRs of all time.
+
+Default: `""` (all time)
+
+## max-total-prs-period
+
+Only count the PRs opened in the last `day`, `week`, `month` or `year` for [`max-total-prs`](#max-total-prs). The period runs back from the time of the check, a `month` is 30 days and a `year` 365 days.
+
+Leave it empty to count the PRs of all time.
+
+Default: `""` (all time)
+
+## max-open-prs-global-period
+
+Only count the open PRs opened in the last `day`, `week`, `month` or `year` for [`max-open-prs-global`](#max-open-prs-global). The period runs back from the time of the check, a `month` is 30 days and a `year` 365 days.
+
+Leave it empty to count the open PRs of all time.
+
+Default: `""` (all time)
+
+## max-closed-prs-global-period
+
+Only count the closed unmerged PRs closed in the last `day`, `week`, `month` or `year` for [`max-closed-prs-global`](#max-closed-prs-global). The period runs back from the time of the check, a `month` is 30 days and a `year` 365 days.
+
+Leave it empty to count the closed unmerged PRs of all time.
+
+Default: `""` (all time)
+
+## max-total-prs-global-period
+
+Only count the PRs opened in the last `day`, `week`, `month` or `year` for [`max-total-prs-global`](#max-total-prs-global). The period runs back from the time of the check, a `month` is 30 days and a `year` 365 days.
+
+Leave it empty to count the PRs of all time.
+
+Default: `""` (all time)
+
 ## exempt-draft-prs
 
 When set to `true`, draft PRs are exempt from all checks and skip processing entirely.

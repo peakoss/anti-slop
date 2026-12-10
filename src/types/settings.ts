@@ -1,3 +1,6 @@
+// An empty period counts the PRs of all time.
+export type PrCountPeriod = "" | "day" | "week" | "month" | "year";
+
 export interface Settings {
 	// Repo Auth Token
 	githubToken: string;
@@ -61,6 +64,20 @@ export interface Settings {
 	minRepoMergeRatio: number;
 	minGlobalMergeRatio: number;
 	globalMergeRatioExcludeOwn: boolean;
+
+	// PR Count Checks
+	maxOpenPrs: number;
+	maxClosedPrs: number;
+	maxTotalPrs: number;
+	maxOpenPrsGlobal: number;
+	maxClosedPrsGlobal: number;
+	maxTotalPrsGlobal: number;
+	maxOpenPrsPeriod: PrCountPeriod;
+	maxClosedPrsPeriod: PrCountPeriod;
+	maxTotalPrsPeriod: PrCountPeriod;
+	maxOpenPrsGlobalPeriod: PrCountPeriod;
+	maxClosedPrsGlobalPeriod: PrCountPeriod;
+	maxTotalPrsGlobalPeriod: PrCountPeriod;
 
 	// Filters
 	// onlyIssueTypes: string[];

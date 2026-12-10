@@ -193,6 +193,56 @@ inputs:
     required: false
     default: "false"
 
+  # PR Count Checks
+  max-open-prs:
+    description: Maximum number of open PRs the author may have in this repository. 0 disables this check.
+    required: false
+    default: "10"
+  max-closed-prs:
+    description: Maximum number of closed unmerged PRs the author may have in this repository. 0 disables this check.
+    required: false
+    default: "0"
+  max-total-prs:
+    description: Maximum number of PRs the author may have in this repository. 0 disables this check.
+    required: false
+    default: "0"
+  max-open-prs-global:
+    description: Maximum number of open PRs the author may have across all repositories. 0 disables this check.
+    required: false
+    default: "0"
+  max-closed-prs-global:
+    description: Maximum number of closed unmerged PRs the author may have across all repositories. 0 disables this check.
+    required: false
+    default: "0"
+  max-total-prs-global:
+    description: Maximum number of PRs the author may have across all repositories. 0 disables this check.
+    required: false
+    default: "0"
+  max-open-prs-period:
+    description: Only count the open PRs created in the last day, week, month or year for max-open-prs. Empty counts all time.
+    required: false
+    default: ""
+  max-closed-prs-period:
+    description: Only count the closed unmerged PRs closed in the last day, week, month or year for max-closed-prs. Empty counts all time.
+    required: false
+    default: ""
+  max-total-prs-period:
+    description: Only count the PRs created in the last day, week, month or year for max-total-prs. Empty counts all time.
+    required: false
+    default: ""
+  max-open-prs-global-period:
+    description: Only count the open PRs created in the last day, week, month or year for max-open-prs-global. Empty counts all time.
+    required: false
+    default: ""
+  max-closed-prs-global-period:
+    description: Only count the closed unmerged PRs closed in the last day, week, month or year for max-closed-prs-global. Empty counts all time.
+    required: false
+    default: ""
+  max-total-prs-global-period:
+    description: Only count the PRs created in the last day, week, month or year for max-total-prs-global. Empty counts all time.
+    required: false
+    default: ""
+
   # Filters
   # only-issue-types:
   #   description: Comma-separated list of issue types. Checks only run on issues with one of these types.

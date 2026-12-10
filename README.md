@@ -2,7 +2,7 @@
 
 A GitHub Action that detects and automatically closes low-quality and AI slop PRs. It ships with **33 check rules** covering PR branches, size, title, description, template, commit messages, file changes, user signals and contributor history.
 
-Everything is configurable through **56 options**, the checks, exemptions and failure actions, with sensible defaults you do not have to touch.
+Everything is configurable through **68 options**, the checks, exemptions and failure actions, with sensible defaults you do not have to touch.
 
 > [!IMPORTANT]
 > Anti Slop is currently **v0** and subject to breaking changes prior to v1.0.0. Pin to a specific version or commit SHA if you need stability.
@@ -17,7 +17,7 @@ Open-source maintainers are drowning in low-quality and AI-generated slop PRs. T
 - **Fast:** The entire action runs in under 15 seconds which means slop PRs are caught and closed before you even notice them.
 - **Keep open source open:** The beauty of open source is that anyone can contribute. Anti Slop blocks low-quality and AI-generated PRs without forcing you to restrict contributions to Members only - new contributors are not penalized just for being new.
 - **Language agnostic:** All checks are fully language agnostic and work with any programming language out of the box.
-- **Battle-tested rules:** All 33 checks are derived from patterns identified across 130+ manually reviewed AI slop PRs submitted to different large open-source projects.
+- **Battle-tested rules:** All 39 checks are derived from patterns identified across 130+ manually reviewed AI slop PRs submitted to different large open-source projects.
 - **Thoughtful defaults:** Defaults are created and adjusted based on hands-on experience maintaining [Coolify](https://github.com/coollabsio/coolify) (50K+ stars, 120+ slop PRs per month).
 - **Anti-slop, not anti-AI:** Genuinely good AI-assisted contributions are not penalized.
 - **Configurable sensitivity:** The [`max-failures`](docs/rules.md#max-failures) threshold controls how many checks must fail before any actions are taken. The higher the number, the less likely a legitimate contributor is flagged.
@@ -169,6 +169,20 @@ jobs:
           min-global-merge-ratio: 30
           global-merge-ratio-exclude-own: false
 
+          # PR Count Checks
+          max-open-prs: 10
+          max-closed-prs: 0
+          max-total-prs: 0
+          max-open-prs-global: 0
+          max-closed-prs-global: 0
+          max-total-prs-global: 0
+          max-open-prs-period: ""
+          max-closed-prs-period: ""
+          max-total-prs-period: ""
+          max-open-prs-global-period: ""
+          max-closed-prs-global-period: ""
+          max-total-prs-global-period: ""
+
           # Exemptions
           exempt-draft-prs: false
           exempt-bots: |
@@ -247,6 +261,18 @@ Each input links to its details in [docs/rules.md](docs/rules.md). The only requ
 | [`min-repo-merge-ratio`](docs/rules.md#min-repo-merge-ratio)                               | Minimum merge/close PR ratio percentage in this repository. 0 disables this check.                                                                                                                  | `0`                                                                                          |
 | [`min-global-merge-ratio`](docs/rules.md#min-global-merge-ratio)                           | Minimum merge/close PR ratio percentage across all repositories. 0 disables this check.                                                                                                             | `30`                                                                                         |
 | [`global-merge-ratio-exclude-own`](docs/rules.md#global-merge-ratio-exclude-own)           | Exclude PRs to the author's own repositories from the global merge ratio calculation.                                                                                                               | `false`                                                                                      |
+| [`max-open-prs`](docs/rules.md#max-open-prs)                                               | Maximum number of open PRs the author may have in this repository. 0 disables this check.                                                                                                           | `10`                                                                                         |
+| [`max-closed-prs`](docs/rules.md#max-closed-prs)                                           | Maximum number of closed unmerged PRs the author may have in this repository. 0 disables this check.                                                                                                | `0`                                                                                          |
+| [`max-total-prs`](docs/rules.md#max-total-prs)                                             | Maximum number of PRs the author may have in this repository. 0 disables this check.                                                                                                                | `0`                                                                                          |
+| [`max-open-prs-global`](docs/rules.md#max-open-prs-global)                                 | Maximum number of open PRs the author may have across all repositories. 0 disables this check.                                                                                                      | `0`                                                                                          |
+| [`max-closed-prs-global`](docs/rules.md#max-closed-prs-global)                             | Maximum number of closed unmerged PRs the author may have across all repositories. 0 disables this check.                                                                                           | `0`                                                                                          |
+| [`max-total-prs-global`](docs/rules.md#max-total-prs-global)                               | Maximum number of PRs the author may have across all repositories. 0 disables this check.                                                                                                           | `0`                                                                                          |
+| [`max-open-prs-period`](docs/rules.md#max-open-prs-period)                                 | Only count the open PRs created in the last day, week, month or year for max-open-prs. Empty counts all time.                                                                                       | `""`                                                                                         |
+| [`max-closed-prs-period`](docs/rules.md#max-closed-prs-period)                             | Only count the closed unmerged PRs closed in the last day, week, month or year for max-closed-prs. Empty counts all time.                                                                           | `""`                                                                                         |
+| [`max-total-prs-period`](docs/rules.md#max-total-prs-period)                               | Only count the PRs created in the last day, week, month or year for max-total-prs. Empty counts all time.                                                                                           | `""`                                                                                         |
+| [`max-open-prs-global-period`](docs/rules.md#max-open-prs-global-period)                   | Only count the open PRs created in the last day, week, month or year for max-open-prs-global. Empty counts all time.                                                                                | `""`                                                                                         |
+| [`max-closed-prs-global-period`](docs/rules.md#max-closed-prs-global-period)               | Only count the closed unmerged PRs closed in the last day, week, month or year for max-closed-prs-global. Empty counts all time.                                                                    | `""`                                                                                         |
+| [`max-total-prs-global-period`](docs/rules.md#max-total-prs-global-period)                 | Only count the PRs created in the last day, week, month or year for max-total-prs-global. Empty counts all time.                                                                                    | `""`                                                                                         |
 | [`exempt-draft-prs`](docs/rules.md#exempt-draft-prs)                                       | Exempt draft PRs from all checks.                                                                                                                                                                   | `false`                                                                                      |
 | [`exempt-bots`](docs/rules.md#exempt-bots)                                                 | Newline-separated list of bot usernames exempt from all checks.                                                                                                                                     | `actions-user`, `autofix-ci[bot]`, `dependabot[bot]`, `renovate[bot]`, `github-actions[bot]` |
 | [`exempt-users`](docs/rules.md#exempt-users)                                               | Comma-separated list of GitHub usernames exempt from all checks.                                                                                                                                    | `""`                                                                                         |
