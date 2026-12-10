@@ -1,4 +1,4 @@
-import type { Settings } from "./types";
+import type { PrCountPeriod, Settings } from "./types";
 import * as core from "@actions/core";
 import { Input } from "./constants/input.ts";
 
@@ -12,6 +12,19 @@ const VALID_AUTHOR_ASSOCIATIONS = [
 	"NONE",
 	"OWNER",
 ];
+
+const VALID_PR_COUNT_PERIODS = ["day", "week", "month", "year"];
+
+function parsePeriod(name: string): PrCountPeriod {
+	const value = core.getInput(name).toLowerCase();
+	if (value !== "" && !VALID_PR_COUNT_PERIODS.includes(value)) {
+		throw new Error(
+			`"${name}" contains invalid value "${value}". ` +
+				`The valid values are: ${VALID_PR_COUNT_PERIODS.join(", ")} or empty for all time`,
+		);
+	}
+	return value as PrCountPeriod;
+}
 
 function parseList(raw: string): string[] {
 	return raw
@@ -86,6 +99,20 @@ export function getSettings(): Settings {
 		minRepoMergeRatio: parseInt(core.getInput(Input.MinRepoMergeRatio)),
 		minGlobalMergeRatio: parseInt(core.getInput(Input.MinGlobalMergeRatio)),
 		globalMergeRatioExcludeOwn: core.getBooleanInput(Input.GlobalMergeRatioExcludeOwn),
+
+		// PR Count Checks
+		maxOpenPrs: parseInt(core.getInput(Input.MaxOpenPrs)),
+		maxClosedPrs: parseInt(core.getInput(Input.MaxClosedPrs)),
+		maxTotalPrs: parseInt(core.getInput(Input.MaxTotalPrs)),
+		maxOpenPrsGlobal: parseInt(core.getInput(Input.MaxOpenPrsGlobal)),
+		maxClosedPrsGlobal: parseInt(core.getInput(Input.MaxClosedPrsGlobal)),
+		maxTotalPrsGlobal: parseInt(core.getInput(Input.MaxTotalPrsGlobal)),
+		maxOpenPrsPeriod: parsePeriod(Input.MaxOpenPrsPeriod),
+		maxClosedPrsPeriod: parsePeriod(Input.MaxClosedPrsPeriod),
+		maxTotalPrsPeriod: parsePeriod(Input.MaxTotalPrsPeriod),
+		maxOpenPrsGlobalPeriod: parsePeriod(Input.MaxOpenPrsGlobalPeriod),
+		maxClosedPrsGlobalPeriod: parsePeriod(Input.MaxClosedPrsGlobalPeriod),
+		maxTotalPrsGlobalPeriod: parsePeriod(Input.MaxTotalPrsGlobalPeriod),
 
 		// Filters
 		// onlyIssueTypes: parseList(core.getInput(Input.OnlyIssueTypes)),
@@ -185,6 +212,13 @@ function validateSettings(settings: Settings): void {
 	validateNumber(settings.minRepoMergedPrs, "min-repo-merged-prs", 0, 20);
 	validateNumber(settings.minRepoMergeRatio, "min-repo-merge-ratio", 0, 100);
 	validateNumber(settings.minGlobalMergeRatio, "min-global-merge-ratio", 0, 100);
+
+	validateNumber(settings.maxOpenPrs, "max-open-prs", 0, 1000);
+	validateNumber(settings.maxClosedPrs, "max-closed-prs", 0, 1000);
+	validateNumber(settings.maxTotalPrs, "max-total-prs", 0, 10000);
+	validateNumber(settings.maxOpenPrsGlobal, "max-open-prs-global", 0, 10000);
+	validateNumber(settings.maxClosedPrsGlobal, "max-closed-prs-global", 0, 10000);
+	validateNumber(settings.maxTotalPrsGlobal, "max-total-prs-global", 0, 100000);
 
 	for (const association of settings.exemptAuthorAssociation) {
 		if (!VALID_AUTHOR_ASSOCIATIONS.includes(association)) {

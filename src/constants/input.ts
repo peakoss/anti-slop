@@ -63,6 +63,20 @@ export const Input = {
 	MinGlobalMergeRatio: "min-global-merge-ratio",
 	GlobalMergeRatioExcludeOwn: "global-merge-ratio-exclude-own",
 
+	// PR Count Checks
+	MaxOpenPrs: "max-open-prs",
+	MaxClosedPrs: "max-closed-prs",
+	MaxTotalPrs: "max-total-prs",
+	MaxOpenPrsGlobal: "max-open-prs-global",
+	MaxClosedPrsGlobal: "max-closed-prs-global",
+	MaxTotalPrsGlobal: "max-total-prs-global",
+	MaxOpenPrsPeriod: "max-open-prs-period",
+	MaxClosedPrsPeriod: "max-closed-prs-period",
+	MaxTotalPrsPeriod: "max-total-prs-period",
+	MaxOpenPrsGlobalPeriod: "max-open-prs-global-period",
+	MaxClosedPrsGlobalPeriod: "max-closed-prs-global-period",
+	MaxTotalPrsGlobalPeriod: "max-total-prs-global-period",
+
 	// Filters
 	// OnlyIssueTypes: "only-issue-types",
 	// OnlyLabels: "only-labels",
