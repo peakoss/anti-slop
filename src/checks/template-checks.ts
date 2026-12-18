@@ -77,7 +77,7 @@ export async function runTemplateChecks(
 		});
 	}
 
-	if (settings.maxAdditionalPrTemplateSections > 0) {
+	if (settings.maxAdditionalPrTemplateSections >= 0) {
 		const additionalCount = bodySections.filter(
 			(bodySection) =>
 				!templateSections.some(

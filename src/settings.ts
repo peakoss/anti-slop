@@ -170,7 +170,7 @@ function validateSettings(settings: Settings): void {
 	validateNumber(
 		settings.maxAdditionalPrTemplateSections,
 		"max-additional-pr-template-sections",
-		0,
+		-1,
 		20,
 	);
 

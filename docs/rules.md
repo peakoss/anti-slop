@@ -205,13 +205,13 @@ Default: `""` (no optional sections)
 
 Maximum number of additional sections not in the template that are allowed in the PR description. If the PR contains more extra sections than this limit, the check fails.
 
-Set to `0` to disable this check entirely.
+Set to `0` to allow no additional sections. Set to `-1` to disable this check entirely.
 
 This is a configuration option for [`require-pr-template`](#require-pr-template) and only applies when that check is enabled.
 
-Valid range: `0` to `20`
+Valid range: `-1` to `20`
 
-Default: `0` (disabled)
+Default: `-1` (disabled)
 
 ## max-commit-message-length
 
