@@ -138,7 +138,7 @@ jobs:
           require-pr-template: false
           strict-pr-template-sections: ""
           optional-pr-template-sections: ""
-          max-additional-pr-template-sections: 0
+          max-additional-pr-template-sections: -1
 
           # Commit Message Checks
           max-commit-message-length: 500
@@ -229,7 +229,7 @@ Each input links to its details in [docs/rules.md](docs/rules.md). The only requ
 | [`require-pr-template`](docs/rules.md#require-pr-template)                                 | Require the PR description to follow the repository PR template structure.                                                                                                                          | `false`                                                                                      |
 | [`strict-pr-template-sections`](docs/rules.md#strict-pr-template-sections)                 | Comma-separated PR template section headings (without '#') classified as strict. All checkboxes must be present and checked. Only applies when require-pr-template is enabled.                      | `""`                                                                                         |
 | [`optional-pr-template-sections`](docs/rules.md#optional-pr-template-sections)             | Comma-separated PR template section headings (without '#') classified as optional. Can be removed from the description without failing the check. Only applies when require-pr-template is enabled. | `""`                                                                                         |
-| [`max-additional-pr-template-sections`](docs/rules.md#max-additional-pr-template-sections) | Maximum number of additional sections not in the template that are allowed in the PR description. 0 disables this check.                                                                            | `0`                                                                                          |
+| [`max-additional-pr-template-sections`](docs/rules.md#max-additional-pr-template-sections) | Maximum number of additional sections not in the template that are allowed in the PR description. -1 disables this check.                                                                           | `-1`                                                                                         |
 | [`max-commit-message-length`](docs/rules.md#max-commit-message-length)                     | Maximum character length for individual commit messages. 0 disables this check.                                                                                                                     | `500`                                                                                        |
 | [`require-conventional-commits`](docs/rules.md#require-conventional-commits)               | Require all commit messages to follow Conventional Commits format (e.g. 'feat:', 'fix:', 'feat(scope):').                                                                                           | `false`                                                                                      |
 | [`require-commit-author-match`](docs/rules.md#require-commit-author-match)                 | Require every commit in the PR to be authored by the same GitHub user who opened the PR.                                                                                                            | `true`                                                                                       |

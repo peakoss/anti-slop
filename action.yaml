@@ -109,9 +109,9 @@ inputs:
     required: false
     default: ""
   max-additional-pr-template-sections:
-    description: Maximum number of additional sections not in the template that are allowed in the PR description. 0 disables this check.
+    description: Maximum number of additional sections not in the template that are allowed in the PR description. -1 disables this check.
     required: false
-    default: "0"
+    default: "-1"
 
   # Commit Message Checks
   max-commit-message-length:
